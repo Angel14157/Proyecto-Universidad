@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manual de Usuario — Sistema de Gestión Integral Núcleo Los Teques</title>
+<style>
+  @page {
+    size: letter;
+    margin: 25.4mm 25.4mm 25.4mm 25.4mm;
+    @bottom-center {
+      content: counter(page);
+      font-family: Arial, 'Liberation Sans', sans-serif;
+      font-size: 10pt;
+      color: #000000;
+    }
+  }
+  @page :first {
+    @bottom-center {
+      content: none;
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: Arial, 'Liberation Sans', sans-serif;
+    font-size: 11pt;
+    line-height: 1.55;
+    color: #000000;
+    background: #e5e5e5;
+    margin: 0;
+    padding: 0;
+  }
+
+  .toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #1a1a1a;
+    color: #ffffff;
+    padding: 10px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 10pt;
+  }
+  .toolbar button {
+    background: #ffffff;
+    color: #000000;
+    border: 1px solid #000000;
+    padding: 6px 14px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: Arial, 'Liberation Sans', sans-serif;
+  }
+
+  .doc {
+    max-width: 215.9mm;
+    margin: 20px auto 40px;
+    background: #ffffff;
+    padding: 25.4mm;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  /* ==================== PORTADA ==================== */
+  .cover-page {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 228mm;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .cover-header {
+    text-align: center;
+    font-weight: bold;
+    font-size: 10.5pt;
+    line-height: 1.45;
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+  }
+
+  .cover-title-block {
+    text-align: center;
+    margin: 34mm 0 28mm;
+  }
+
+  .cover-title {
+    font-family: 'Liberation Serif', Georgia, 'Times New Roman', serif;
+    font-size: 23pt;
+    font-weight: bold;
+    line-height: 1.3;
+    margin: 0;
+    color: #000000;
+  }
+
+  .cover-subtitle {
+    font-family: 'Liberation Serif', Georgia, 'Times New Roman', serif;
+    font-size: 15pt;
+    font-weight: normal;
+    margin-top: 10px;
+    color: #000000;
+  }
+
+  .cover-meta {
+    text-align: left;
+    font-size: 11pt;
+    line-height: 1.65;
+    margin-bottom: 24mm;
+  }
+
+  .cover-meta .meta-bold {
+    font-weight: bold;
+    margin: 0 0 6px 0;
+    text-indent: 0;
+  }
+
+  .cover-meta .integrantes-title {
+    font-weight: bold;
+    font-size: 12pt;
+    margin: 18px 0 10px 0;
+    text-indent: 0;
+  }
+
+  .integrantes-table {
+    border: none;
+    border-collapse: collapse;
+    margin: 0;
+    width: auto;
+  }
+  .integrantes-table td {
+    border: none;
+    padding: 2px 0;
+    font-size: 11pt;
+    line-height: 1.55;
+    text-align: left;
+  }
+  .integrantes-table td:first-child {
+    padding-right: 48px;
+    font-weight: normal;
+  }
+
+  .cover-date {
+    text-align: center;
+    font-weight: bold;
+    font-size: 11pt;
+    margin-top: auto;
+  }
+
+  /* ==================== ÍNDICE ==================== */
+  .toc-page {
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .section-center-title {
+    text-align: center;
+    font-size: 12pt;
+    font-weight: bold;
+    margin: 0 0 18px 0;
+    color: #000000;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  .toc-list {
+    list-style: none;
+    padding: 0;
+    margin: 14px 0 0 0;
+  }
+
+  .toc-item {
+    display: flex;
+    align-items: baseline;
+    margin-bottom: 8px;
+    font-size: 11pt;
+  }
+
+  .toc-item.sub {
+    padding-left: 22px;
+    font-size: 10.5pt;
+    margin-bottom: 6px;
+  }
+
+  .toc-item .toc-label {
+    font-weight: bold;
+  }
+
+  .toc-item.sub .toc-label {
+    font-weight: normal;
+  }
+
+  .toc-dots {
+    flex: 1;
+    border-bottom: 1px dotted #000000;
+    margin: 0 8px;
+    height: 0.85em;
+  }
+
+  .toc-num {
+    font-weight: normal;
+    white-space: nowrap;
+  }
+
+  /* ==================== CUERPO ==================== */
+  h2 {
+    font-size: 11.5pt;
+    font-weight: bold;
+    margin: 22px 0 10px 0;
+    color: #000000;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  h3 {
+    font-size: 11pt;
+    font-weight: bold;
+    margin: 16px 0 8px 0;
+    color: #000000;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+
+  p {
+    margin: 0 0 10px 0;
+    text-align: justify;
+    text-indent: 1.25cm;
+  }
+
+  p.no-indent {
+    text-indent: 0;
+  }
+
+  ul, ol {
+    margin: 6px 0 12px 0;
+    padding-left: 1.35cm;
+    text-align: justify;
+  }
+
+  li {
+    margin-bottom: 6px;
+  }
+
+  code {
+    font-family: 'Liberation Mono', 'Courier New', monospace;
+    font-size: 10pt;
+  }
+
+  .cmd-line {
+    font-family: 'Liberation Mono', 'Courier New', monospace;
+    font-size: 10.5pt;
+    border-top: 1px solid #000000;
+    border-bottom: 1px solid #000000;
+    padding: 8px 14px;
+    margin: 10px 0 12px 0;
+    text-align: left;
+    text-indent: 0;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Cuadro sobrio estilo académico (igual a páginas 3 y 5 del modelo) */
+  .academic-box {
+    border-top: 1.1pt solid #000000;
+    border-bottom: 1.1pt solid #000000;
+    padding: 10px 10px;
+    margin: 16px 0;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .academic-box-title {
+    font-weight: bold;
+    font-size: 10.5pt;
+    margin: 0 0 6px 0;
+    text-indent: 0;
+    text-align: left;
+  }
+
+  .academic-box p {
+    font-size: 10pt;
+    line-height: 1.45;
+    margin: 0 0 4px 0;
+    text-indent: 0;
+    text-align: justify;
+  }
+
+  .academic-box p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Tablas estilo APA / académico (igual a páginas 4 y 6 del modelo) */
+  table.apa-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0 18px 0;
+    font-size: 9.5pt;
+    line-height: 1.4;
+    border-top: 1.2pt solid #000000;
+    border-bottom: 1.2pt solid #000000;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  table.apa-table thead th {
+    text-align: left;
+    font-weight: bold;
+    color: #000000;
+    background: #ffffff;
+    padding: 7px 6px;
+    border-bottom: 0.9pt solid #000000;
+    vertical-align: top;
+  }
+
+  table.apa-table tbody td {
+    padding: 7px 6px;
+    border-bottom: 0.5pt solid #d0d0d0;
+    vertical-align: top;
+    text-align: left;
+    color: #000000;
+  }
+
+  table.apa-table tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  table.apa-table tbody td:first-child {
+    font-weight: bold;
+  }
+
+  table.apa-table td code {
+    white-space: nowrap;
+    font-size: 9pt;
+  }
+
+  .page-break {
+    page-break-before: always;
+    break-before: page;
+  }
+
+  @media print {
+    body {
+      background: #ffffff;
+    }
+    .toolbar {
+      display: none;
+    }
+    .doc {
+      margin: 0;
+      padding: 0;
+      box-shadow: none;
+      max-width: 100%;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span>Manual de Usuario — Sistema de Gestión Integral (Núcleo Los Teques)</span>
+  <button onclick="window.print()">Imprimir / Guardar PDF</button>
+</div>
+
+<main class="doc">
+
+  <!-- ==================== PÁGINA 1: PORTADA ==================== -->
+  <section class="cover-page">
+    <div class="cover-header">
+      REPÚBLICA BOLIVARIANA DE VENEZUELA<br>
+      MINISTERIO DEL PODER POPULAR PARA LA EDUCACIÓN UNIVERSITARIA<br>
+      UNIVERSIDAD POLITÉCNICA TERRITORIAL DE LOS ALTOS MIRANDINOS<br>
+      “CECILIO ACOSTA”
+    </div>
+
+    <div class="cover-title-block">
+      <h1 class="cover-title">Manual de Usuario</h1>
+      <div class="cover-subtitle">Sistema de Gestión Integral — Núcleo Los Teques</div>
+    </div>
+
+    <div class="cover-meta">
+      <p class="meta-bold">Trayecto 2, Sección 1</p>
+      <p class="meta-bold">Profesora: María Goitia</p>
+
+      <p class="integrantes-title">Integrantes:</p>
+      <table class="integrantes-table">
+        <tr><td>Mauricio Guerrero</td><td>CI:31.985.323</td></tr>
+        <tr><td>Yared Uquillas</td><td>CI:32.576.962</td></tr>
+        <tr><td>Luis Martínez</td><td>CI:32.028.653</td></tr>
+      </table>
+    </div>
+
+    <div class="cover-date">
+      Los Teques 30 de noviembre del 2026
+    </div>
+  </section>
+
+  <!-- ==================== PÁGINA 2: ÍNDICE ==================== -->
+  <section class="toc-page">
+    <div class="section-center-title">Índice</div>
+    <ul class="toc-list">
+      <li class="toc-item"><span class="toc-label">Introducción</span><span class="toc-dots"></span><span class="toc-num">3</span></li>
+      <li class="toc-item"><span class="toc-label">1. Requisitos y Puesta en Marcha del Sistema</span><span class="toc-dots"></span><span class="toc-num">4</span></li>
+      <li class="toc-item sub"><span class="toc-label">1.1 Requisitos mínimos de uso</span><span class="toc-dots"></span><span class="toc-num">4</span></li>
+      <li class="toc-item sub"><span class="toc-label">1.2 Inicio rápido en el equipo local</span><span class="toc-dots"></span><span class="toc-num">4</span></li>
+      <li class="toc-item sub"><span class="toc-label">1.3 Cambio de apariencia (modo claro y modo oscuro)</span><span class="toc-dots"></span><span class="toc-num">4</span></li>
+      <li class="toc-item"><span class="toc-label">2. Roles y Permisos de Acceso</span><span class="toc-dots"></span><span class="toc-num">5</span></li>
+      <li class="toc-item"><span class="toc-label">3. Acceso al Sistema y Gestión de Cuenta</span><span class="toc-dots"></span><span class="toc-num">6</span></li>
+      <li class="toc-item sub"><span class="toc-label">3.1 Inicio de sesión</span><span class="toc-dots"></span><span class="toc-num">6</span></li>
+      <li class="toc-item sub"><span class="toc-label">3.2 Activación de cuenta por cédula</span><span class="toc-dots"></span><span class="toc-num">6</span></li>
+      <li class="toc-item sub"><span class="toc-label">3.3 Recuperación de contraseña</span><span class="toc-dots"></span><span class="toc-num">6</span></li>
+      <li class="toc-item sub"><span class="toc-label">3.4 Cambio de contraseña y cierre de sesión</span><span class="toc-dots"></span><span class="toc-num">7</span></li>
+      <li class="toc-item"><span class="toc-label">4. Guía Operativa por Módulo</span><span class="toc-dots"></span><span class="toc-num">8</span></li>
+      <li class="toc-item sub"><span class="toc-label">4.1 Dashboard de Administración (Inicio)</span><span class="toc-dots"></span><span class="toc-num">8</span></li>
+      <li class="toc-item sub"><span class="toc-label">4.2 Gestión Integral de Usuarios</span><span class="toc-dots"></span><span class="toc-num">8</span></li>
+      <li class="toc-item sub"><span class="toc-label">4.3 Control de Asistencia</span><span class="toc-dots"></span><span class="toc-num">8</span></li>
+      <li class="toc-item sub"><span class="toc-label">4.4 Biblioteca Virtual de Partituras</span><span class="toc-dots"></span><span class="toc-num">9</span></li>
+      <li class="toc-item sub"><span class="toc-label">4.5 Cronograma Activo</span><span class="toc-dots"></span><span class="toc-num">9</span></li>
+      <li class="toc-item sub"><span class="toc-label">4.6 Admisiones y Audiciones</span><span class="toc-dots"></span><span class="toc-num">10</span></li>
+      <li class="toc-item"><span class="toc-label">5. Credenciales de Prueba para Demostración</span><span class="toc-dots"></span><span class="toc-num">11</span></li>
+      <li class="toc-item"><span class="toc-label">6. Solución de Problemas Frecuentes</span><span class="toc-dots"></span><span class="toc-num">12</span></li>
+    </ul>
+  </section>
+
+  <!-- ==================== INTRODUCCIÓN ==================== -->
+  <section>
+    <div class="section-center-title">Introducción</div>
+
+    <p>El presente manual describe de manera detallada el funcionamiento y manejo operativo del <em>Sistema de Gestión Integral del Núcleo Los Teques</em>, aplicación web desarrollada para apoyar los procesos administrativos y académicos del conservatorio adscrito al Sistema Nacional de Orquestas y Coros Juveniles e Infantiles de Venezuela. Su propósito es ofrecer una guía clara y accesible para todos los perfiles que interactúan con la plataforma: administradores, personal de secretaría, profesores, jurados de audición y alumnos.</p>
+
+    <p>A través de una interfaz web adaptable a computadoras y dispositivos móviles, la herramienta centraliza cinco áreas fundamentales del trabajo diario del núcleo: el registro y control de usuarios por cédula, la toma masiva de asistencia con detección temprana de inasistencias críticas, la biblioteca digital de partituras en formato PDF, el cronograma interactivo de ensayos y conciertos, y el flujo completo de convocatorias y evaluaciones de audición para nuevos aspirantes.</p>
+
+    <p>En la primera versión del sistema se contemplan reglas acordadas directamente con las necesidades de la institución. En particular, la plataforma no maneja boletines de calificaciones académicas públicas: las puntuaciones registradas por los jurados durante las audiciones (sobre una escala máxima de 50 puntos) funcionan únicamente como insumo interno de admisión, comunicándose al aspirante solo el resultado final de su solicitud (pendiente, admitido, no admitido o en espera).</p>
+
+    <div class="academic-box">
+      <div class="academic-box-title">Alcance General de la Versión 1.0</div>
+      <p><strong>1. Gestión sin claves iniciales compartidas:</strong> Los usuarios pueden ser pre-registrados por administración mediante su cédula y correo, para luego crear su propia contraseña privada.</p>
+      <p><strong>2. Control por roles (RBAC):</strong> Cada usuario visualiza en el menú lateral únicamente los módulos y botones que corresponden a sus permisos dentro del conservatorio.</p>
+      <p><strong>3. Trazabilidad y respaldo:</strong> La asistencia permite generar reportes de riesgo (umbral del 25% de inasistencias) y descargar la información en formato CSV.</p>
+    </div>
+  </section>
+
+  <!-- ==================== SECCIÓN 1 ==================== -->
+  <section class="page-break">
+    <h2>1. Requisitos y Puesta en Marcha del Sistema</h2>
+
+    <h3>1.1 Requisitos mínimos de uso</h3>
+    <p>El sistema se ejecuta a través de cualquier navegador web actualizado, recomendándose Google Chrome, Mozilla Firefox o Microsoft Edge. No requiere instalación de programas adicionales en los equipos cliente, y su interfaz se ajusta automáticamente a pantallas de escritorio, laptops y teléfonos móviles mediante un menú lateral desplegable.</p>
+
+    <h3>1.2 Inicio rápido en el equipo local</h3>
+    <p>Cuando el sistema se utiliza en modo local (por ejemplo, para demostraciones o uso en una computadora del núcleo), después de encender o reiniciar el equipo basta con abrir la terminal del sistema y escribir el siguiente comando:</p>
+
+    <div class="cmd-line">conservatorio</div>
+
+    <p>Al ejecutar dicho comando, el proceso verifica la configuración y la base de datos local, inicia automáticamente el servidor web en la dirección <code>http://localhost:5000</code> y abre la aplicación directamente en Google Chrome. Si el servidor ya se encontraba en ejecución, el comando igualmente abre la ventana del navegador de forma inmediata.</p>
+
+    <p class="no-indent">Adicionalmente, se dispone de los siguientes comandos de control:</p>
+    <ul>
+      <li><code>conservatorio status</code>: indica si el servidor se encuentra activo o detenido.</li>
+      <li><code>conservatorio stop</code>: detiene el servidor local de manera ordenada al finalizar el uso.</li>
+      <li><code>conservatorio logs</code>: muestra el registro técnico de eventos en caso de necesitar diagnóstico.</li>
+    </ul>
+
+    <h3>1.3 Cambio de apariencia (modo claro y modo oscuro)</h3>
+    <p>En la esquina superior derecha de la página inicial, la pantalla de acceso y el panel principal se incluye un botón con ícono de luna o sol (etiquetado como <em>Oscuro</em> o <em>Claro</em> en el panel). Al pulsarlo, el usuario puede alternar entre el tema claro y el tema oscuro. La preferencia seleccionada queda almacenada automáticamente en el navegador para futuras sesiones.</p>
+  </section>
+
+  <!-- ==================== SECCIÓN 2 ==================== -->
+  <section class="page-break">
+    <h2>2. Roles y Permisos de Acceso</h2>
+
+    <p>Para resguardar la integridad de los datos institucionales, el sistema implementa un modelo de control de acceso basado en roles (RBAC). Una vez iniciada la sesión, la barra lateral izquierda construye dinámicamente las opciones disponibles según el perfil del usuario autenticado. La Tabla 1 resume las capacidades asignadas a cada rol.</p>
+
+    <table class="apa-table">
+      <thead>
+        <tr>
+          <th style="width:14%;">Rol</th>
+          <th style="width:12%;">Inicio</th>
+          <th style="width:16%;">Usuarios</th>
+          <th style="width:14%;">Asistencia</th>
+          <th style="width:15%;">Partituras</th>
+          <th style="width:14%;">Cronograma</th>
+          <th style="width:15%;">Audiciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Administrador<br><code>admin</code></td>
+          <td>Estadísticas globales del núcleo</td>
+          <td>Crear, pre-registrar, asignar agrupación y activar o desactivar</td>
+          <td>Registrar asistencia, ver reportes y exportar CSV</td>
+          <td>Consultar, previsualizar, descargar, subir y eliminar PDF</td>
+          <td>Consultar, crear, editar y eliminar actividades</td>
+          <td>Convocatorias, aspirantes, programar, puntuar y decidir</td>
+        </tr>
+        <tr>
+          <td>Secretaría<br><code>secretaria</code></td>
+          <td>No aplica</td>
+          <td>Crear, pre-registrar, asignar agrupación y activar o desactivar</td>
+          <td>Registrar asistencia, ver reportes y exportar CSV</td>
+          <td>Consultar, previsualizar, descargar, subir y eliminar PDF</td>
+          <td>Consultar, crear, editar y eliminar actividades</td>
+          <td>Ver convocatorias, registrar aspirantes y emitir decisión final</td>
+        </tr>
+        <tr>
+          <td>Profesor<br><code>profesor</code></td>
+          <td>No aplica</td>
+          <td>No aplica</td>
+          <td>Registrar asistencia, ver reportes y exportar CSV</td>
+          <td>Consultar, previsualizar, descargar, subir y eliminar PDF</td>
+          <td>Consultar, crear, editar y eliminar actividades</td>
+          <td>No aplica</td>
+        </tr>
+        <tr>
+          <td>Jurado<br><code>jurado</code></td>
+          <td>No aplica</td>
+          <td>No aplica</td>
+          <td>No aplica</td>
+          <td>No aplica</td>
+          <td>No aplica</td>
+          <td>Ver convocatorias, revisar expedientes y evaluar aspirantes</td>
+        </tr>
+        <tr>
+          <td>Alumno<br><code>alumno</code></td>
+          <td>No aplica</td>
+          <td>No aplica</td>
+          <td>Consultar su récord personal e historial</td>
+          <td>Filtrar, previsualizar y descargar PDF</td>
+          <td>Ver avisos y eventos (solo lectura)</td>
+          <td>No aplica</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <p>Ningún usuario puede acceder a rutas o acciones fuera de su rol; el servidor valida tanto el token de sesión como el permiso correspondiente en cada operación solicitada desde el navegador.</p>
+  </section>
+
+  <!-- ==================== SECCIÓN 3 ==================== -->
+  <section class="page-break">
+    <h2>3. Acceso al Sistema y Gestión de Cuenta</h2>
+
+    <p>Al ingresar a la dirección principal del sistema (<code>http://localhost:5000</code>) se muestra el portal informativo del Núcleo Los Teques. Para acceder a los módulos internos se debe pulsar el botón <strong>Iniciar sesión</strong> en la barra superior, lo cual conduce a la pantalla de acceso (<code>/login</code>) organizada en tres pestañas.</p>
+
+    <h3>3.1 Inicio de sesión</h3>
+    <ol>
+      <li>Verifique que se encuentre activa la pestaña <strong>Iniciar Sesión</strong>.</li>
+      <li>Introduzca su <strong>Cédula de Identidad</strong> siguiendo el formato estándar (por ejemplo, <code>V-12345678</code>).</li>
+      <li>Escriba su <strong>Contraseña</strong>. Si desea comprobar los caracteres escritos, pulse el ícono del ojo ubicado al extremo derecho del campo.</li>
+      <li>Haga clic en el botón <strong>Ingresar</strong> para acceder al panel principal (<code>/dashboard</code>).</li>
+    </ol>
+    <p>Si el usuario intenta iniciar sesión con una cédula que fue pre-registrada pero todavía no posee contraseña, el sistema lo detecta automáticamente y lo redirige a la pestaña de activación.</p>
+
+    <h3>3.2 Activación de cuenta por cédula</h3>
+    <p>Este procedimiento aplica la primera vez que ingresa un usuario pre-registrado sin contraseña inicial por el Administrador o por Secretaría:</p>
+    <ol>
+      <li>Seleccione la pestaña <strong>Activar Cuenta por Cédula</strong>.</li>
+      <li>Escriba su número de cédula y pulse <strong>Verificar Cédula</strong>.</li>
+      <li>Si la cuenta está pendiente de activación, complete el campo <strong>Email de pre-registro</strong> exactamente con el correo suministrado al conservatorio.</li>
+      <li>Ingrese su <strong>Nueva Contraseña</strong> (debe contener al menos 8 caracteres, incluyendo mínimo una letra y un número) y repítala en <strong>Confirmar Contraseña</strong>. El sistema verificará en tiempo real que ambas coincidan.</li>
+      <li>Pulse <strong>Registrar Contraseña y Entrar</strong>. La cuenta quedará activa de inmediato y se iniciará la sesión.</li>
+    </ol>
+
+    <h3>3.3 Recuperación de contraseña</h3>
+    <ol>
+      <li>Seleccione la pestaña <strong>Olvidé mi clave</strong>.</li>
+      <li>Introduzca su cédula o su correo electrónico y haga clic en <strong>Enviar código</strong>. El sistema emitirá un código numérico de 6 dígitos con vigencia de 15 minutos.</li>
+      <li>En el paso siguiente, escriba el código recibido, defina la nueva contraseña (mínimo 8 caracteres, letra y número), confírmela y pulse <strong>Cambiar contraseña</strong>.</li>
+    </ol>
+
+    <div class="academic-box">
+      <div class="academic-box-title">Nota sobre entornos sin correo saliente (SMTP)</div>
+      <p>En instalaciones locales o de demostración donde no exista servidor SMTP configurado, los correos de recuperación no se envían externamente. Como alternativa operativa, el Administrador o Secretaría puede emitir una contraseña temporal presencial de un solo uso para el usuario afectado.</p>
+    </div>
+
+    <h3>3.4 Cambio de contraseña y cierre de sesión</h3>
+    <p>Dentro del panel principal, el enlace <strong>Clave</strong> ubicado en la barra superior permite actualizar la contraseña actual en cualquier momento. En caso de haber ingresado con una contraseña temporal obligatoria, el sistema abrirá el formulario de cambio automáticamente y bloqueará el resto de operaciones hasta completar el ajuste. Para finalizar el trabajo de forma segura, pulse <strong>Salir</strong> en la esquina superior derecha; esto revoca el token de acceso vigente y regresa a la pantalla de inicio de sesión.</p>
+  </section>
+
+  <!-- ==================== SECCIÓN 4 ==================== -->
+  <section class="page-break">
+    <h2>4. Guía Operativa por Módulo</h2>
+
+    <h3>4.1 Dashboard de Administración (Inicio)</h3>
+    <p>Disponible exclusivamente para el rol <strong>Administrador</strong>. Al iniciar sesión se presentan cuatro tarjetas con indicadores resumidos en tiempo real sobre el estado del conservatorio: <strong>Usuarios Registrados</strong>, <strong>Agrupaciones Activas</strong>, <strong>Asistencia Global (%)</strong> y <strong>Postulaciones Pendientes</strong>. Desde esta vista se puede navegar a cualquier otro módulo mediante el menú lateral izquierdo.</p>
+
+    <h3>4.2 Gestión Integral de Usuarios</h3>
+    <p>Disponible para <strong>Administrador</strong> y <strong>Secretaría</strong>. Centraliza el registro y mantenimiento de todos los integrantes y trabajadores del núcleo.</p>
+    <ul>
+      <li><strong>Búsqueda y filtros:</strong> permite filtrar en tiempo real por cédula, nombre o correo electrónico, así como acotar los resultados por <em>Rol</em> y por <em>Estado de Contraseña</em> (<em>Pendiente Activación</em> o <em>Clave Configurada</em>). Cuando existen más de 50 registros, aparecen botones de paginación (<em>Anterior</em> y <em>Siguiente</em>) debajo de la tabla.</li>
+      <li><strong>Pre-Registrar por Cédula:</strong> al pulsar este botón se abre un formulario modal donde se indican cédula, rol, nombre, apellido y correo electrónico. Cuando el rol elegido es <em>Alumno</em>, se habilitan además los campos opcionales de teléfono y nombre del representante. Por defecto se recomienda dejar desmarcada la casilla de contraseña inicial para que el usuario active su cuenta por sí mismo; no obstante, si se requiere, puede marcarse la opción para fijar una clave en ese instante.</li>
+      <li><strong>Asignar a Agrupación:</strong> en la columna de acciones de cada fila, el botón <strong>Agrupación</strong> permite vincular al usuario con cualquiera de las agrupaciones activas (por ejemplo, Coro Juvenil Los Teques, Orquesta Sinfónica Infantil o Banda Show Municipal).</li>
+      <li><strong>Activar / Desactivar cuenta:</strong> permite suspender el acceso de un usuario mediante borrado lógico (sin perder registros históricos de asistencia ni expedientes) y reactivarlo posteriormente cuando sea necesario.</li>
+    </ul>
+
+    <h3>4.3 Control de Asistencia</h3>
+    <p>El comportamiento de este módulo varía según el rol del usuario autenticado:</p>
+    <p class="no-indent"><strong>Operación para Profesor, Secretaría y Administrador:</strong></p>
+    <ol>
+      <li>Seleccione la <strong>Agrupación</strong> y la <strong>Fecha</strong> de la clase o ensayo (por defecto aparece la fecha actual).</li>
+      <li>Haga clic en <strong>Cargar Lista</strong> para visualizar la nómina de alumnos asignados a dicha agrupación.</li>
+      <li>Para cada alumno, marque una de las cuatro opciones disponibles: <strong>Presente</strong>, <strong>Ausente</strong>, <strong>Justificado</strong> o <strong>Retraso</strong>, y agregue opcionalmente un <em>Motivo / Observación</em> de hasta 500 caracteres.</li>
+      <li>Pulse <strong>Guardar Asistencia</strong> para registrar los datos en el sistema.</li>
+      <li>Pulse <strong>Reporte Agrupación</strong> para consultar el consolidado por estudiante (total de clases, porcentaje de asistencia, porcentaje de inasistencias y estado de riesgo). Todo alumno que supere el <strong>25% de inasistencias</strong> es señalado automáticamente con la advertencia <em>EN RIESGO DE EXCLUSIÓN</em>.</li>
+      <li>Pulse <strong>Exportar CSV</strong> si desea descargar el reporte completo de la agrupación en un archivo compatible con hojas de cálculo.</li>
+    </ol>
+
+    <p class="no-indent"><strong>Operación para el Alumno:</strong></p>
+    <p>Al abrir este módulo, el estudiante consulta directamente <strong>Mi Récord Personal de Asistencia</strong>, compuesto por cinco indicadores (Total Clases, Presente, Ausente, Justificados y % Inasistencias), un aviso de alerta en caso de superar el umbral permitido del 25%, y la tabla cronológica con el detalle de cada fecha y sus observaciones.</p>
+
+    <h3>4.4 Biblioteca Virtual de Partituras</h3>
+    <p>Disponible para todos los roles académicos y administrativos (Administrador, Secretaría, Profesor y Alumno). Permite localizar material musical mediante cinco filtros combinables: <strong>Agrupación</strong>, <strong>Instrumento</strong>, <strong>Cátedra</strong>, <strong>Obra</strong> y <strong>Compositor</strong>.</p>
+    <ul>
+      <li><strong>Previsualizar y Descargar:</strong> cada partitura listada ofrece el botón <strong>Previsualizar</strong>, que abre el documento PDF en una ventana emergente sin abandonar la plataforma, y el botón <strong>Descargar</strong>, que guarda el archivo en el equipo del usuario.</li>
+      <li><strong>Subir PDF y Eliminar (Profesor, Secretaría y Administrador):</strong> mediante el botón <strong>Subir PDF</strong> se carga un archivo en formato <code>.pdf</code> (tamaño máximo de 10 MB), completando título, agrupación obligatoria y metadatos opcionales (obra, compositor, cátedra e instrumento destino). El botón con ícono de papelera permite retirar partituras previa confirmación.</li>
+    </ul>
+
+    <h3>4.5 Cronograma Activo</h3>
+    <p>En la parte superior del módulo aparece el panel de <strong>Avisos Destacados y Próximos Eventos (48h)</strong>, el cual resalta automáticamente las actividades cercanas y los avisos de cambio de horario o aula. Debajo se muestra la tabla general filtrable por <strong>Agrupación</strong> y por <strong>Tipo de Actividad</strong> (<em>Ensayo</em>, <em>Concierto</em>, <em>Clase</em>, <em>Taller</em> o <em>Pauta Extra</em>).</p>
+    <p>Los usuarios con rol Profesor, Secretaría o Administrador disponen del botón <strong>Programar Evento</strong> para registrar nuevas actividades especificando título, tipo, agrupación, fecha y hora de inicio y fin, lugar o aula, descripción y la casilla <em>Notificar cambios de hora/lugar en cartelera activa</em>. Asimismo, pueden editar o eliminar eventos existentes desde la columna de acciones.</p>
+
+    <h3>4.6 Admisiones y Audiciones</h3>
+    <p>Módulo exclusivo para <strong>Administrador</strong>, <strong>Secretaría</strong> y <strong>Jurado</strong>, estructurado en dos pestañas:</p>
+    <ul>
+      <li><strong>Convocatorias de Admisión:</strong> muestra el listado de convocatorias con sus fechas de apertura y cierre y su estado (<em>ACTIVA</em> o <em>CERRADA</em>). El Administrador puede crear nuevas convocatorias con el botón <strong>+ Nueva Convocatoria</strong> y abrirlas o cerrarlas con la acción <strong>Activar / Cerrar</strong>.</li>
+      <li><strong>Aspirantes y Matriz de Evaluación:</strong> permite registrar postulantes internos mediante <strong>+ Nuevo aspirante</strong> (Administrador y Secretaría) y agendar sesiones mediante <strong>+ Programar audición</strong> (Administrador). Al filtrar por convocatoria y hacer clic en un aspirante de la lista izquierda, se despliega su expediente a la derecha.</li>
+      <li><strong>Evaluación interna del jurado (Jurado y Administrador):</strong> habilitada únicamente mientras el expediente permanece en estado <em>pendiente</em>. Consta de cinco criterios evaluables de 0 a 10 puntos con incrementos de 0,5: <em>Técnica</em>, <em>Interpretación</em>, <em>Afinación</em>, <em>Ritmo</em> y <em>Presencia</em>. El sistema calcula automáticamente el puntaje interno acumulado (máximo 50 puntos) y permite añadir observaciones antes de pulsar <strong>Guardar Evaluación</strong>.</li>
+      <li><strong>Decisión final (Administrador y Secretaría):</strong> permite asignar el estado definitivo del postulante mediante los botones <strong>Admitir</strong>, <strong>No admitir</strong> o <strong>En espera</strong>, reabrir el expediente a <strong>pendiente</strong> con el botón <strong>Reabrir</strong>, o retirarlo con <strong>Eliminar expediente</strong>. Al emitir una decisión final distinta de pendiente, la evaluación del jurado queda cerrada automáticamente.</li>
+    </ul>
+  </section>
+
+  <!-- ==================== SECCIÓN 5 ==================== -->
+  <section class="page-break">
+    <h2>5. Credenciales de Prueba para Demostración</h2>
+
+    <p>Al inicializar la base de datos de demostración, el sistema carga automáticamente usuarios representativos de todos los roles y tres agrupaciones de ejemplo (<em>Coro Juvenil Los Teques</em>, <em>Orquesta Sinfónica Infantil</em> y <em>Banda Show Municipal</em>). La Tabla 2 detalla los accesos disponibles para pruebas y presentaciones.</p>
+
+    <table class="apa-table">
+      <thead>
+        <tr>
+          <th style="width:15%;">Rol</th>
+          <th style="width:20%;">Nombre</th>
+          <th style="width:15%;">Cédula</th>
+          <th style="width:14%;">Contraseña</th>
+          <th style="width:36%;">Observaciones / Agrupación</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Administrador</td>
+          <td>Administrador General</td>
+          <td><code>V-00000001</code></td>
+          <td><code>admin123</code></td>
+          <td>Acceso completo a todas las agrupaciones</td>
+        </tr>
+        <tr>
+          <td>Profesor</td>
+          <td>Yared Martínez</td>
+          <td><code>V-12345678</code></td>
+          <td><code>prof123</code></td>
+          <td>Coro Juvenil y Orquesta Sinfónica</td>
+        </tr>
+        <tr>
+          <td>Secretaría</td>
+          <td>María González</td>
+          <td><code>V-23456789</code></td>
+          <td><code>prof123</code></td>
+          <td>Banda Show Municipal</td>
+        </tr>
+        <tr>
+          <td>Jurado</td>
+          <td>Carlos Juez</td>
+          <td><code>V-34567890</code></td>
+          <td><code>jurado123</code></td>
+          <td>Evaluación de aspirantes en audiciones</td>
+        </tr>
+        <tr>
+          <td>Alumno 1</td>
+          <td>Andrea Fernández</td>
+          <td><code>V-28765432</code></td>
+          <td><code>alumno123</code></td>
+          <td>Coro Juvenil Los Teques (Voz)</td>
+        </tr>
+        <tr>
+          <td>Alumno 2</td>
+          <td>José Rivas</td>
+          <td><code>V-29555333</code></td>
+          <td><code>alumno123</code></td>
+          <td>Coro Juvenil Los Teques (Voz)</td>
+        </tr>
+        <tr>
+          <td>Alumno 3</td>
+          <td>Diana Torres</td>
+          <td><code>V-30444444</code></td>
+          <td><code>alumno123</code></td>
+          <td>Banda Show Municipal (Percusión)</td>
+        </tr>
+        <tr>
+          <td>Alumno 4</td>
+          <td>Luis Peña</td>
+          <td><code>V-31111111</code></td>
+          <td><code>alumno123</code></td>
+          <td>Orquesta Sinfónica Infantil (Violín y Flauta)</td>
+        </tr>
+        <tr>
+          <td>Alumno pre-registrado</td>
+          <td>Carlos Mendoza</td>
+          <td><code>V-99999999</code></td>
+          <td><em>Sin clave</em></td>
+          <td>Correo: <code>carlos.mendoza@correo.com</code> (para probar activación por cédula)</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="academic-box">
+      <div class="academic-box-title">Recomendación de Seguridad para Producción</div>
+      <p>Las contraseñas indicadas en la Tabla 2 corresponden únicamente al entorno de pruebas y demostración académica. Antes de utilizar la aplicación en un servidor real del conservatorio, deben cambiarse inmediatamente todas las claves por defecto y eliminarse los usuarios de ejemplo.</p>
+    </div>
+
+    <h2 class="page-break">6. Solución de Problemas Frecuentes</h2>
+
+    <p>La Tabla 3 reúne las situaciones más habituales que pueden presentarse durante la operación diaria y la acción recomendada para resolver cada una.</p>
+
+    <table class="apa-table">
+      <thead>
+        <tr>
+          <th style="width:36%;">Situación presentada</th>
+          <th style="width:64%;">Causa probable y solución recomendada</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>El navegador indica error de conexión en <code>http://localhost:5000</code></td>
+          <td>El servidor local no se encuentra iniciado. Ejecute el comando <code>conservatorio</code> en la terminal. Si el inconveniente persiste, consulte el detalle con <code>conservatorio logs</code>.</td>
+        </tr>
+        <tr>
+          <td>El sistema regresa automáticamente a la pantalla de acceso</td>
+          <td>El token de acceso expira tras 2 horas (renovable durante 7 días). También ocurre si se cambió la contraseña o si el administrador desactivó la cuenta. Inicie sesión nuevamente.</td>
+        </tr>
+        <tr>
+          <td>Error al intentar subir una partitura</td>
+          <td>El archivo seleccionado no tiene extensión <code>.pdf</code> o excede el tamaño máximo permitido de 10 MB. Comprima o convierta el archivo a PDF e inténtelo nuevamente.</td>
+        </tr>
+        <tr>
+          <td>No aparecen botones para subir partituras o crear eventos</td>
+          <td>La sesión iniciada corresponde al rol <em>alumno</em> o <em>jurado</em>. Solo los roles <em>profesor</em>, <em>secretaria</em> y <em>admin</em> cuentan con permisos de carga y programación.</td>
+        </tr>
+        <tr>
+          <td>No se muestra la matriz de evaluación de un aspirante</td>
+          <td>Verifique haber ingresado con rol <em>jurado</em> o <em>admin</em>, que la convocatoria se encuentre en estado <em>ACTIVA</em> y que el expediente del aspirante permanezca en estado <em>pendiente</em>.</td>
+        </tr>
+        <tr>
+          <td>El modo claro se visualiza oscuro en Google Chrome</td>
+          <td>Verifique si alguna extensión de modo oscuro forzado (como Dark Reader) está sobrescribiendo el sitio local. Recargue con <code>Ctrl + Shift + R</code> o desactive la extensión para <code>localhost</code>.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+</body>
+</html>
