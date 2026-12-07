@@ -150,6 +150,18 @@ function filtrarYRenderizarUsuarios(){
 }
 
 async function mostrarModalCrearUsuario(){
+    const agRes = await apiCall('/usuarios/agrupaciones');
+    const agrups = agRes && agRes.ok ? await agRes.json() : [];
+    const agChecksHtml = agrups.length === 0
+        ? '<p style="font-size:0.85rem;color:var(--text-muted);margin:0;">No hay agrupaciones activas registradas.</p>'
+        : `<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(210px, 1fr));gap:8px;">
+            ${agrups.map(a => `
+                <label style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);cursor:pointer;font-size:0.88rem;">
+                    <input type="checkbox" name="agrupacion_chk" value="${a.id}">
+                    <span>${escapeHtml(a.nombre)}</span>
+                </label>`).join('')}
+           </div>`;
+
     showModal(`
         <h3 style="margin-bottom:15px;color:var(--text-color, #2c3e50);"><i class="fa-solid fa-user-plus" style="color:#009B77;"></i> Pre-Registro / Nuevo Usuario por Cédula</h3>
         <p style="font-size:0.88rem;color:#64748b;margin-bottom:15px;">
@@ -181,6 +193,12 @@ async function mostrarModalCrearUsuario(){
             <div class="grid-full">
                 <label style="font-weight:600;">Correo Electrónico (*):</label>
                 <input type="email" name="email" class="login-input" required placeholder="andrea@correo.com">
+            </div>
+
+            <!-- Selección de Agrupaciones (Alumno / Profesor) -->
+            <div class="grid-full" id="modalAgrupacionesField" style="background:var(--card-bg-subtle);padding:12px;border-radius:8px;border:1px solid var(--border);">
+                <h4 style="margin:0 0 8px 0;font-size:0.9rem;color:var(--text);"><i class="fa-solid fa-music" style="color:#009B77;"></i> Agrupación(es) Asignada(s)</h4>
+                ${agChecksHtml}
             </div>
 
             <!-- Campos Opcionales para Alumnos -->
@@ -232,6 +250,14 @@ async function mostrarModalCrearUsuario(){
         e.preventDefault();
         const fd = new FormData(e.target);
         const body = Object.fromEntries(fd);
+        delete body.agrupacion_chk;
+
+        const checkedAgrups = Array.from(e.target.querySelectorAll('input[name="agrupacion_chk"]:checked'))
+            .map(el => parseInt(el.value, 10))
+            .filter(n => !Number.isNaN(n));
+        if(checkedAgrups.length > 0){
+            body.agrupaciones_ids = checkedAgrups;
+        }
 
         const chk = document.getElementById('chkDefinirPasswordModal');
         if(!chk.checked){
@@ -239,7 +265,7 @@ async function mostrarModalCrearUsuario(){
             delete body.confirm_password;
         } else {
             if(body.password !== body.confirm_password){
-                alert('Las contraseñas ingresadas no coinciden.');
+                showToast('Las contraseñas ingresadas no coinciden.', 'error');
                 return;
             }
         }
@@ -261,6 +287,10 @@ function toggleModalUserFields(){
     const alumnoFields = document.getElementById('modalAlumnoFields');
     if(alumnoFields){
         alumnoFields.style.display = role === 'alumno' ? 'block' : 'none';
+    }
+    const agrupFields = document.getElementById('modalAgrupacionesField');
+    if(agrupFields){
+        agrupFields.style.display = (role === 'alumno' || role === 'profesor') ? 'block' : 'none';
     }
 }
 
