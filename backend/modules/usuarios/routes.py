@@ -472,7 +472,13 @@ def desasignar_agrupacion():
 @usuarios_bp.get("/agrupaciones")
 @jwt_required()
 def listar_agrupaciones():
-    grupos = Agrupacion.query.filter_by(activa=True).all()
+    if current_user.role in ("admin", "secretaria"):
+        grupos = Agrupacion.query.filter_by(activa=True).order_by(Agrupacion.id.asc()).all()
+    else:
+        grupos = sorted(
+            [g for g in (getattr(current_user, "agrupaciones", []) or []) if g.activa],
+            key=lambda g: g.id,
+        )
     return jsonify([{"id": g.id, "nombre": g.nombre, "tipo": g.tipo} for g in grupos]), 200
 
 

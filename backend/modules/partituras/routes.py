@@ -20,7 +20,7 @@ ROLES_LECTURA_AMPLIA = ["admin", "secretaria"]
 
 
 def _agrupaciones_propias():
-    return [a.id for a in getattr(current_user, "agrupaciones", []) or []]
+    return [a.id for a in (getattr(current_user, "agrupaciones", []) or []) if getattr(a, "activa", True)]
 
 
 def _puede_ver_agrupacion(agrupacion_id):
@@ -105,20 +105,47 @@ def serialize_partitura(p):
 @partituras_bp.get("/filtros")
 @jwt_required()
 def obtener_filtros():
-    catedras = sorted(r[0] for r in db.session.query(Partitura.catedra).filter(
-        Partitura.activo.is_(True), Partitura.catedra.isnot(None)).distinct().all() if r[0])
-    obras = sorted(r[0] for r in db.session.query(Partitura.obra).filter(
-        Partitura.activo.is_(True), Partitura.obra.isnot(None)).distinct().all() if r[0])
-    compositores = sorted(r[0] for r in db.session.query(Partitura.compositor).filter(
-        Partitura.activo.is_(True), Partitura.compositor.isnot(None)).distinct().all() if r[0])
-    agrupaciones = [
-        {"id": a.id, "nombre": a.nombre}
-        for a in Agrupacion.query.filter_by(activa=True).order_by(Agrupacion.nombre).all()
-    ]
     instrumentos = [
         {"id": i.id, "nombre": i.nombre}
         for i in Instrumento.query.order_by(Instrumento.nombre).all()
     ]
+    if current_user.role in ROLES_LECTURA_AMPLIA:
+        base_q = db.session.query(Partitura).filter(Partitura.activo.is_(True))
+        agrupaciones = [
+            {"id": a.id, "nombre": a.nombre}
+            for a in Agrupacion.query.filter_by(activa=True).order_by(Agrupacion.nombre).all()
+        ]
+    else:
+        mias = _agrupaciones_propias()
+        if not mias:
+            return jsonify({
+                "catedras": [],
+                "obras": [],
+                "compositores": [],
+                "agrupaciones": [],
+                "instrumentos": instrumentos,
+            }), 200
+        base_q = db.session.query(Partitura).filter(
+            Partitura.activo.is_(True),
+            Partitura.agrupacion_id.in_(mias),
+        )
+        agrupaciones = [
+            {"id": a.id, "nombre": a.nombre}
+            for a in Agrupacion.query.filter(
+                Agrupacion.activa.is_(True),
+                Agrupacion.id.in_(mias),
+            ).order_by(Agrupacion.nombre).all()
+        ]
+
+    catedras = sorted(
+        r[0] for r in base_q.with_entities(Partitura.catedra).filter(Partitura.catedra.isnot(None)).distinct().all() if r[0]
+    )
+    obras = sorted(
+        r[0] for r in base_q.with_entities(Partitura.obra).filter(Partitura.obra.isnot(None)).distinct().all() if r[0]
+    )
+    compositores = sorted(
+        r[0] for r in base_q.with_entities(Partitura.compositor).filter(Partitura.compositor.isnot(None)).distinct().all() if r[0]
+    )
     return jsonify(
         {
             "catedras": catedras,
@@ -229,8 +256,15 @@ def upload_partitura():
 def listar_partituras():
     query = Partitura.query.filter_by(activo=True)
 
-    agrupacion_id = request.args.get("agrupacion_id", type=int)
-    if agrupacion_id:
+    raw_agrup = request.args.get("agrupacion_id")
+    agrupacion_id = None
+    if raw_agrup not in (None, ""):
+        try:
+            agrupacion_id = int(raw_agrup)
+        except (TypeError, ValueError):
+            return jsonify({"error": "agrupacion_id debe ser numérico"}), 400
+
+    if agrupacion_id is not None:
         if not _puede_ver_agrupacion(agrupacion_id):
             return jsonify({"error": "No perteneces a esa agrupación"}), 403
         query = query.filter(Partitura.agrupacion_id == agrupacion_id)

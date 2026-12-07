@@ -29,7 +29,7 @@ def get_user_agrupaciones(user_id):
     usuario = db.session.get(Usuario, user_id)
     if not usuario:
         return []
-    return [a.id for a in usuario.agrupaciones]
+    return [a.id for a in usuario.agrupaciones if getattr(a, "activa", True)]
 
 
 def serialize_evento(e):
@@ -157,19 +157,26 @@ def crear_evento():
 def listar_eventos():
     query = EventoCronograma.query
 
-    agrupacion_id = request.args.get("agrupacion_id", type=int)
-    if agrupacion_id:
-        query = query.filter(EventoCronograma.agrupacion_id == agrupacion_id)
+    raw_agrup = request.args.get("agrupacion_id")
+    agrupacion_id = None
+    if raw_agrup not in (None, ""):
+        try:
+            agrupacion_id = int(raw_agrup)
+        except (TypeError, ValueError):
+            return jsonify({"error": "agrupacion_id debe ser numérico"}), 400
 
     # Solo lectura propia salvo admin/secretaria (consistente con proximos/alertas)
     if current_user.role not in ROLES_LECTURA_AMPLIA:
         mias = get_user_agrupaciones(current_user.id)
-        if agrupacion_id and agrupacion_id not in mias:
+        if agrupacion_id is not None and agrupacion_id not in mias:
             return jsonify({"error": "No perteneces a esa agrupación"}), 403
         if not mias:
             return jsonify([]), 200
-        if not agrupacion_id:
+        if agrupacion_id is None:
             query = query.filter(EventoCronograma.agrupacion_id.in_(mias))
+
+    if agrupacion_id is not None:
+        query = query.filter(EventoCronograma.agrupacion_id == agrupacion_id)
 
     tipo = request.args.get("tipo")
     if tipo:

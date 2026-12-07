@@ -12,8 +12,8 @@ _attempts = {}
 _MAX_KEYS = 10000
 # Configuración por endpoint: (max_intentos, ventana_segundos)
 LIMITS = {
-    "login": (5, 60),  # 5 intentos por 60 segundos
-    "verificar-cedula": (10, 60),
+    "login": (5, 60),  # 5 intentos por 60 segundos por IP+cédula
+    "verificar-cedula": (10, 60),  # 10 intentos por 60 segundos por IP
     "activar-cuenta": (5, 300),
     "forgot": (5, 300),
     "verify-code": (5, 300),
@@ -22,8 +22,24 @@ LIMITS = {
     # IP: incluir la cédula permitiría rotar identidad y evadir el límite.
     "inscribir-publico": (10, 600),
 }
-_IP_ONLY_ENDPOINTS = {"inscribir-publico"}
-_MAX_WINDOW = max(w for _, w in LIMITS.values())
+# Segundo cubo global por IP para frenar password-spraying / rotación de cédulas
+IP_LIMITS = {
+    "login": (15, 60),
+    "activar-cuenta": (10, 300),
+    "forgot": (10, 300),
+    "verify-code": (10, 300),
+    "reset": (10, 300),
+}
+_IP_ONLY_ENDPOINTS = {"inscribir-publico", "verificar-cedula"}
+_MAX_WINDOW = max(
+    max(w for _, w in LIMITS.values()),
+    max(w for _, w in IP_LIMITS.values()),
+)
+
+
+def _ip_key_for(endpoint_key):
+    ip = request.remote_addr or "unknown"
+    return f"{endpoint_key}:ip:{ip}"
 
 
 def _key_for(endpoint_key):
@@ -34,19 +50,21 @@ def _key_for(endpoint_key):
         cedula = ""
         try:
             data = request.get_json(silent=True) or {}
-            cedula = (data.get("cedula") or data.get("email") or "").strip()
+            if isinstance(data, dict):
+                raw = data.get("cedula") or data.get("email") or ""
+                cedula = str(raw).strip() if not isinstance(raw, (dict, list)) else ""
         except Exception:
             cedula = ""
         if not cedula:
             try:
                 form = request.form or {}
-                cedula = (form.get("cedula") or form.get("email") or "").strip()
+                cedula = str(form.get("cedula") or form.get("email") or "").strip()
             except Exception:
                 cedula = ""
         if not cedula:
             try:
                 args = request.args or {}
-                cedula = (args.get("cedula") or args.get("email") or "").strip()
+                cedula = str(args.get("cedula") or args.get("email") or "").strip()
             except Exception:
                 cedula = ""
         if cedula:
@@ -99,10 +117,17 @@ def _is_rate_limited(key, max_attempts, window_seconds, record=True):
 
 def rate_limit(endpoint_key):
     max_attempts, window = LIMITS.get(endpoint_key, (5, 60))
+    ip_cfg = IP_LIMITS.get(endpoint_key)
 
     def decorator(f):
         @wraps(f)
         def wrapper(*args, **kwargs):
+            if ip_cfg is not None:
+                ip_lim, ip_retry = _is_rate_limited(_ip_key_for(endpoint_key), ip_cfg[0], ip_cfg[1], record=True)
+                if ip_lim:
+                    resp = jsonify({"error": "Demasiados intentos. Por favor espere e intente de nuevo."})
+                    resp.headers["Retry-After"] = str(ip_retry)
+                    return resp, 429
             key = _key_for(endpoint_key)
             limited, retry_after = _is_rate_limited(key, max_attempts, window, record=True)
             if limited:
@@ -123,19 +148,34 @@ def rate_limit_record_failure(endpoint_key=None):
     Debe llamarse solo cuando la autenticación falla. En éxito, llamar
     rate_limit_clear_current() para no bloquear logins legítimos seguidos.
     """
-    key = getattr(g, "rate_limit_key", None) or _key_for(endpoint_key or "login")
-    max_attempts, window = LIMITS.get(endpoint_key or "login", (5, 60))
+    ep = endpoint_key or "login"
+    key = getattr(g, "rate_limit_key", None) or _key_for(ep)
+    max_attempts, window = LIMITS.get(ep, (5, 60))
     limited, retry_after = _is_rate_limited(key, max_attempts, window, record=True)
+    ip_cfg = IP_LIMITS.get(ep)
+    if ip_cfg is not None:
+        ip_lim, ip_retry = _is_rate_limited(_ip_key_for(ep), ip_cfg[0], ip_cfg[1], record=True)
+        if ip_lim and not limited:
+            return True, ip_retry
     return limited, retry_after
 
 
 def rate_limit_check_only(endpoint_key):
     """Revisa sin registrar (útil cuando el registro se hace manual en fallo)."""
+    ip_cfg = IP_LIMITS.get(endpoint_key)
+    if ip_cfg is not None:
+        ip_lim, ip_retry = _is_rate_limited(_ip_key_for(endpoint_key), ip_cfg[0], ip_cfg[1], record=False)
+        if ip_lim:
+            resp = jsonify({"error": "Demasiados intentos. Por favor espere e intente de nuevo."})
+            resp.status_code = 429
+            resp.headers["Retry-After"] = str(ip_retry)
+            return resp
     key = _key_for(endpoint_key)
     max_attempts, window = LIMITS.get(endpoint_key, (5, 60))
     limited, retry_after = _is_rate_limited(key, max_attempts, window, record=False)
     if limited:
         resp = jsonify({"error": "Demasiados intentos. Por favor espere e intente de nuevo."})
+        resp.status_code = 429
         resp.headers["Retry-After"] = str(retry_after)
         return resp
     g.rate_limit_key = key

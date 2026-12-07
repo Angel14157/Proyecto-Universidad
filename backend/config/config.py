@@ -26,8 +26,8 @@ class Config:
         "DATABASE_URL", f"sqlite:///{os.path.join(BASE_DIR, 'nucleo_los_teques.db')}"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    # Pool sensato para Postgres en prod (en SQLite se ignora)
-    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 300}
+    # Pool sensato para Postgres/MySQL en prod (PythonAnywhere MySQL cierra a los 300s)
+    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 240}
 
     JWT_SECRET_KEY = _get_secret("JWT_SECRET_KEY", "dev-jwt-secret-solo-para-desarrollo-local-no-usar-en-prod")
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=int(os.environ.get("JWT_ACCESS_HOURS", "2")))

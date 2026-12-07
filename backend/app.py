@@ -157,7 +157,7 @@ def register_modules(app):
     module_registry.register("asistencia", asistencia_bp, "Control de Asistencia", "fa-calendar-check", ["profesor", "secretaria", "admin", "alumno"], sidebar_visible=True)
     module_registry.register("partituras", partituras_bp, "Biblioteca de Partituras", "fa-file-pdf", ["profesor", "alumno", "admin", "secretaria"], sidebar_visible=True)
     module_registry.register("cronograma", cronograma_bp, "Cronograma", "fa-calendar-alt", ["profesor", "alumno", "admin", "secretaria"], sidebar_visible=True)
-    module_registry.register("audiciones", audiciones_bp, "Admisiones y Audiciones", "fa-clipboard-list", ["jurado", "admin", "secretaria"], sidebar_visible=True)
+    module_registry.register("audiciones", audiciones_bp, "Admisiones y Audiciones", "fa-clipboard-list", ["jurado", "admin", "secretaria"], sidebar_visible=False)  # Oculto temporalmente en la interfaz
 
     module_registry.register_blueprints(app)
 
@@ -243,11 +243,15 @@ def register_frontend_routes(app):
 
     @app.route("/")
     def index():
-        return send_from_directory(FRONTEND, "index.html")
+        resp = send_from_directory(FRONTEND, "index.html")
+        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        return resp
 
     @app.route("/login")
     def login_page():
-        return send_from_directory(FRONTEND, "login.html")
+        resp = send_from_directory(FRONTEND, "login.html")
+        resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        return resp
 
     @app.route("/dashboard")
     def dashboard_page():
@@ -259,7 +263,7 @@ def register_frontend_routes(app):
             "asistencia": "asistencia.html",
             "partituras": "partituras.html",
             "cronograma": "cronograma.html",
-            "audiciones": "audiciones.html",
+            # "audiciones": "audiciones.html",  # Oculto temporalmente en la interfaz
             "usuarios": "usuarios.html",
         }
         filename = template_map.get(name, "dashboard.html")

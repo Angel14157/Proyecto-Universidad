@@ -92,9 +92,17 @@ def login():
     blocked = rate_limit_check_only("login")
     if blocked is not None:
         return blocked
-    data = request.get_json() or {}
-    cedula = (data.get("cedula") or "").strip()
-    password = data.get("password") or ""
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        rate_limit_record_failure("login")
+        return jsonify({"error": "Formato de solicitud inválido"}), 400
+    raw_ced = data.get("cedula")
+    raw_pwd = data.get("password")
+    if (raw_ced is not None and not isinstance(raw_ced, str)) or (raw_pwd is not None and not isinstance(raw_pwd, str)):
+        rate_limit_record_failure("login")
+        return jsonify({"error": "Cédula y contraseña deben ser texto"}), 400
+    cedula = (raw_ced or "").strip()
+    password = raw_pwd or ""
 
     if not cedula or not password:
         rate_limit_record_failure("login")
@@ -145,8 +153,13 @@ def refresh():
 def verificar_cedula():
     # Respuesta mínima anti-enumeración: no devuelve nombre/email/rol.
     # Siempre 200 (nunca 404) para no distinguir por código HTTP.
-    data = request.get_json() or {}
-    cedula = (data.get("cedula") or "").strip()
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "Formato de solicitud inválido"}), 400
+    raw_ced = data.get("cedula")
+    if raw_ced is not None and not isinstance(raw_ced, str):
+        return jsonify({"error": "La Cédula de Identidad debe ser texto"}), 400
+    cedula = (raw_ced or "").strip()
     if not cedula:
         return jsonify({"error": "La Cédula de Identidad es requerida"}), 400
 
@@ -171,7 +184,13 @@ def verificar_cedula():
 @auth_bp.route("/activar-cuenta", methods=["POST"])
 @rate_limit("activar-cuenta")
 def activar_cuenta():
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "Formato de solicitud inválido"}), 400
+    for fld in ("cedula", "email", "password", "confirm_password"):
+        val = data.get(fld)
+        if val is not None and not isinstance(val, str):
+            return jsonify({"error": "Los campos deben ser texto"}), 400
     cedula = (data.get("cedula") or "").strip()
     email = (data.get("email") or "").strip()
     password = data.get("password") or ""
