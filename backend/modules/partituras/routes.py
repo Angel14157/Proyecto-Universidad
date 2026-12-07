@@ -94,6 +94,7 @@ def serialize_partitura(p):
         "agrupacion_nombre": p.agrupacion.nombre if p.agrupacion else None,
         "instrumento_id": p.instrumento_id,
         "instrumento_nombre": p.instrumento.nombre if p.instrumento else None,
+        "instrumento_familia": p.instrumento.familia if p.instrumento else None,
         "archivo_nombre": p.archivo_nombre,
         "fecha_subida": p.fecha_subida.isoformat() if p.fecha_subida else None,
         "subido_por_nombre": (
@@ -106,8 +107,8 @@ def serialize_partitura(p):
 @jwt_required()
 def obtener_filtros():
     instrumentos = [
-        {"id": i.id, "nombre": i.nombre}
-        for i in Instrumento.query.order_by(Instrumento.nombre).all()
+        {"id": i.id, "nombre": i.nombre, "familia": i.familia}
+        for i in Instrumento.query.order_by(Instrumento.familia.asc(), Instrumento.nombre.asc()).all()
     ]
     if current_user.role in ROLES_LECTURA_AMPLIA:
         base_q = db.session.query(Partitura).filter(Partitura.activo.is_(True))

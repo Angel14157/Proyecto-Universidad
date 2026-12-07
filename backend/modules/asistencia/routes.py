@@ -4,14 +4,19 @@ import io
 from flask import Blueprint, request, jsonify, Response, current_app
 from flask_jwt_extended import jwt_required, current_user
 from backend.extensions.db import db
-from backend.models import Alumno, Agrupacion, Asistencia, Usuario
+from backend.models import Alumno, Agrupacion, Asistencia, Usuario, EventoCronograma
 from backend.utils.auth import role_required, puede_gestionar_agrupacion
 from sqlalchemy.exc import IntegrityError
-from datetime import datetime, date, timedelta
+from datetime import datetime, date, time, timedelta, timezone
 
 asistencia_bp = Blueprint("asistencia", __name__, url_prefix="/api/v1/asistencia")
 
 ESTADOS_VALIDOS = ["presente", "ausente", "justificado", "retraso"]
+VEN_TZ = timezone(timedelta(hours=-4), "America/Caracas")
+
+
+def _hoy_ven():
+    return datetime.now(VEN_TZ).date()
 
 
 def _umbral():
@@ -77,12 +82,14 @@ def registrar_asistencia():
     except ValueError:
         return jsonify({"error": "fecha debe tener formato YYYY-MM-DD"}), 400
 
-    if fecha > date.today():
+    hoy_max = max(date.today(), _hoy_ven())
+    hoy_min = min(date.today(), _hoy_ven())
+    if fecha > hoy_max:
         return jsonify({"error": "No se puede registrar asistencia en fecha futura"}), 400
 
     # Ventana de corrección: profesor/secretaria hasta 7 días atrás; histórico
     # más antiguo solo admin (decisión D5). Evita reescritura silenciosa del pasado.
-    if fecha < date.today() - timedelta(days=7) and current_user.role != "admin":
+    if fecha < hoy_min - timedelta(days=7) and current_user.role != "admin":
         return jsonify({"error": "Solo un administrador puede modificar asistencias con más de 7 días"}), 403
 
     agrupacion = db.session.get(Agrupacion, agrupacion_id)
@@ -394,3 +401,206 @@ def exportar_csv(agrupacion_id):
             "Cache-Control": "private, no-store",
         },
     )
+
+
+@asistencia_bp.get("/resumen-agrupaciones")
+@jwt_required()
+@role_required("profesor", "secretaria", "admin")
+def resumen_agrupaciones():
+    """Resumen por agrupación conectado con el Cronograma: cargadas, pendientes y riesgo."""
+    from collections import defaultdict
+
+    if current_user.role in ("admin", "secretaria"):
+        grupos = Agrupacion.query.filter_by(activa=True).order_by(Agrupacion.id.asc()).all()
+    else:
+        grupos = sorted(
+            [g for g in (getattr(current_user, "agrupaciones", []) or []) if g.activa],
+            key=lambda g: g.id,
+        )
+
+    hoy = _hoy_ven()
+    fin_hoy = datetime.combine(hoy, time(23, 59, 59))
+    umbral = _umbral()
+    gids = [g.id for g in grupos]
+
+    registros_por_grupo = defaultdict(list)
+    eventos_por_grupo = defaultdict(dict)
+    if gids:
+        for r in Asistencia.query.filter(Asistencia.agrupacion_id.in_(gids)).all():
+            registros_por_grupo[r.agrupacion_id].append(r)
+
+        evs = (
+            EventoCronograma.query.filter(
+                EventoCronograma.agrupacion_id.in_(gids),
+                EventoCronograma.activo.is_(True),
+                EventoCronograma.fecha_inicio <= fin_hoy,
+            )
+            .order_by(EventoCronograma.fecha_inicio.asc())
+            .all()
+        )
+        for ev in evs:
+            if ev.fecha_inicio:
+                f_ev = ev.fecha_inicio.date()
+                eventos_por_grupo[ev.agrupacion_id].setdefault(f_ev, ev)
+
+    resultado = []
+    for g in grupos:
+        alumnos_activos = [
+            u.alumno
+            for u in g.usuarios
+            if u.activo and u.role == "alumno" and getattr(u, "alumno", None)
+        ]
+        alumnos_ids = {a.id for a in alumnos_activos}
+        regs = registros_por_grupo.get(g.id, [])
+        ev_map = eventos_por_grupo.get(g.id, {})
+
+        fechas_cargadas_set = {r.fecha for r in regs if r.fecha}
+        ultima_fecha = max(fechas_cargadas_set).isoformat() if fechas_cargadas_set else None
+        hoy_regs = [r for r in regs if r.fecha == hoy]
+
+        total = len(regs)
+        efectivos = sum(1 for r in regs if r.estado in ("presente", "justificado", "retraso"))
+        pct = round(efectivos / total * 100, 1) if total else None
+
+        por_alumno = defaultdict(list)
+        for r in regs:
+            if r.alumno_id in alumnos_ids:
+                por_alumno[r.alumno_id].append(r)
+        en_riesgo = 0
+        for aid in alumnos_ids:
+            ar = por_alumno.get(aid, [])
+            if ar:
+                aus = sum(1 for r in ar if r.estado == "ausente")
+                if (aus / len(ar) * 100) >= umbral:
+                    en_riesgo += 1
+
+        pendientes_fechas = sorted(
+            [f for f in ev_map.keys() if f not in fechas_cargadas_set],
+            reverse=True,
+        )
+        proxima_pendiente = None
+        if pendientes_fechas:
+            pf = pendientes_fechas[0]
+            pev = ev_map[pf]
+            proxima_pendiente = {
+                "fecha": pf.isoformat(),
+                "titulo": pev.titulo,
+                "tipo": pev.tipo,
+            }
+
+        hoy_ev = ev_map.get(hoy)
+        resultado.append({
+            "id": g.id,
+            "nombre": g.nombre,
+            "tipo": g.tipo,
+            "total_alumnos": len(alumnos_activos),
+            "fechas_cargadas": len(fechas_cargadas_set),
+            "ultima_fecha": ultima_fecha,
+            "hoy": hoy.isoformat(),
+            "hoy_cargada": len(hoy_regs) > 0,
+            "hoy_registrados": len(hoy_regs),
+            "hoy_tiene_evento": hoy_ev is not None,
+            "hoy_evento_titulo": hoy_ev.titulo if hoy_ev else None,
+            "pendientes_cronograma": len(pendientes_fechas),
+            "proxima_pendiente": proxima_pendiente,
+            "total_registros": total,
+            "porcentaje_asistencia": pct,
+            "alumnos_en_riesgo": en_riesgo,
+        })
+
+    return jsonify(resultado), 200
+
+
+@asistencia_bp.get("/agrupacion/<int:agrupacion_id>/fechas")
+@jwt_required()
+@role_required("profesor", "secretaria", "admin")
+def listar_fechas_agrupacion(agrupacion_id):
+    """Devuelve asistencias cargadas y ensayos del cronograma sin cargar hasta hoy."""
+    from collections import defaultdict
+
+    if not puede_gestionar_agrupacion(current_user, agrupacion_id):
+        return jsonify({"error": "No perteneces a esa agrupación"}), 403
+
+    agrupacion, alumnos = _alumnos_de_agrupacion(agrupacion_id)
+    if agrupacion is None:
+        return jsonify({"error": "Agrupación no encontrada"}), 404
+
+    total_alumnos = len(alumnos)
+    hoy = _hoy_ven()
+    fin_hoy = datetime.combine(hoy, time(23, 59, 59))
+
+    registros = (
+        Asistencia.query.filter_by(agrupacion_id=agrupacion_id)
+        .order_by(Asistencia.fecha.desc())
+        .all()
+    )
+    evs = (
+        EventoCronograma.query.filter(
+            EventoCronograma.agrupacion_id == agrupacion_id,
+            EventoCronograma.activo.is_(True),
+            EventoCronograma.fecha_inicio <= fin_hoy,
+        )
+        .order_by(EventoCronograma.fecha_inicio.asc())
+        .all()
+    )
+
+    ev_map = {}
+    for ev in evs:
+        if ev.fecha_inicio:
+            ev_map.setdefault(ev.fecha_inicio.date(), ev)
+
+    por_fecha = defaultdict(list)
+    for r in registros:
+        if r.fecha:
+            por_fecha[r.fecha].append(r)
+
+    fechas_cargadas = []
+    for f in sorted(por_fecha.keys(), reverse=True):
+        items = por_fecha[f]
+        presentes = sum(1 for r in items if r.estado == "presente")
+        ausentes = sum(1 for r in items if r.estado == "ausente")
+        justificados = sum(1 for r in items if r.estado == "justificado")
+        retrasos = sum(1 for r in items if r.estado == "retraso")
+        tot = len(items)
+        pct = round((presentes + justificados + retrasos) / tot * 100, 1) if tot else 0.0
+        ev = ev_map.get(f)
+        fechas_cargadas.append({
+            "fecha": f.isoformat(),
+            "evento_titulo": ev.titulo if ev else None,
+            "evento_tipo": ev.tipo if ev else None,
+            "total_registrados": tot,
+            "total_alumnos": total_alumnos,
+            "completa": total_alumnos > 0 and tot >= total_alumnos,
+            "presentes": presentes,
+            "ausentes": ausentes,
+            "justificados": justificados,
+            "retrasos": retrasos,
+            "porcentaje_asistencia": pct,
+        })
+
+    fechas_cargadas_set = set(por_fecha.keys())
+    fechas_no_cargadas = []
+    for f in sorted(ev_map.keys(), reverse=True):
+        if f not in fechas_cargadas_set:
+            ev = ev_map[f]
+            fechas_no_cargadas.append({
+                "fecha": f.isoformat(),
+                "titulo": ev.titulo,
+                "tipo": ev.tipo,
+                "hora_inicio": ev.fecha_inicio.strftime("%H:%M") if ev.fecha_inicio else "",
+                "hora_fin": ev.fecha_fin.strftime("%H:%M") if ev.fecha_fin else "",
+                "lugar": ev.lugar or "Por definir",
+                "es_hoy": f == hoy,
+            })
+
+    return jsonify({
+        "agrupacion": {
+            "id": agrupacion.id,
+            "nombre": agrupacion.nombre,
+            "tipo": agrupacion.tipo,
+            "total_alumnos": total_alumnos,
+        },
+        "hoy": hoy.isoformat(),
+        "fechas_cargadas": fechas_cargadas,
+        "fechas_no_cargadas": fechas_no_cargadas,
+    }), 200
