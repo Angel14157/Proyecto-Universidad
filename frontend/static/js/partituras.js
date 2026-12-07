@@ -12,8 +12,8 @@ async function renderPartituras(){
             <select id="filtroAgrupPart" class="login-input" onchange="actualizarListaPartituras()"><option value="">Todas</option></select>
         </div>
         <div class="filter-field">
-            <label style="display:block;margin-bottom:5px;font-weight:600;">Instrumento:</label>
-            <select id="filtroInstPart" class="login-input" onchange="actualizarListaPartituras()"><option value="">Todos</option></select>
+            <label style="display:block;margin-bottom:5px;font-weight:600;">Parte / Voz / Instrumento:</label>
+            <select id="filtroInstPart" class="login-input" onchange="actualizarListaPartituras()"><option value="">Todas las partes</option></select>
         </div>
         <div class="filter-field">
             <label style="display:block;margin-bottom:5px;font-weight:600;">Cátedra:</label>
@@ -40,6 +40,24 @@ async function renderPartituras(){
     await actualizarListaPartituras();
 }
 
+function _buildInstrumentoOptgroupsHtml(instrs){
+    const groups = new Map();
+    (instrs || []).forEach(i => {
+        const fam = i.familia || 'General';
+        if(!groups.has(fam)) groups.set(fam, []);
+        groups.get(fam).push(i);
+    });
+    let out = '';
+    groups.forEach((items, fam) => {
+        out += `<optgroup label="${escapeAttr(fam)}">`;
+        items.forEach(i => {
+            out += `<option value="${i.id}">${escapeHtml(i.nombre)}</option>`;
+        });
+        out += '</optgroup>';
+    });
+    return out;
+}
+
 async function cargarSelectoresPartituras(){
     const agrupRes = await apiCall('/usuarios/agrupaciones');
     if(agrupRes && agrupRes.ok){
@@ -51,7 +69,7 @@ async function cargarSelectoresPartituras(){
     if(instrRes && instrRes.ok){
         const data = await instrRes.json();
         const sel = document.getElementById('filtroInstPart');
-        if(sel) sel.innerHTML += data.map(i=>`<option value="${i.id}">${escapeHtml(i.nombre)}</option>`).join('');
+        if(sel) sel.innerHTML += _buildInstrumentoOptgroupsHtml(data);
     }
 }
 
@@ -85,7 +103,7 @@ async function actualizarListaPartituras(page){
     document.getElementById('listaPartituras').innerHTML = _avisoTruncado(rawP) + (items.length === 0
         ? '<p style="padding:20px;text-align:center;">No hay partituras registradas con esos filtros.</p>'
         : `<div class="table-scroll"><table class="members-table">
-            <thead><tr><th>Título</th><th>Obra</th><th>Compositor</th><th>Cátedra</th><th>Agrupación</th><th>Instrumento</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Título</th><th>Obra</th><th>Compositor</th><th>Cátedra</th><th>Agrupación</th><th>Parte / Voz</th><th>Acciones</th></tr></thead>
             <tbody>${items.map(p => `
                 <tr>
                     <td><strong>${escapeHtml(p.titulo)}</strong></td>
@@ -93,7 +111,7 @@ async function actualizarListaPartituras(page){
                     <td>${escapeHtml(p.compositor) || '-'}</td>
                     <td>${escapeHtml(p.catedra) || '-'}</td>
                     <td>${escapeHtml(p.agrupacion_nombre)}</td>
-                    <td>${escapeHtml(p.instrumento_nombre) || 'General'}</td>
+                    <td><span class="badge badge-info">${escapeHtml(p.instrumento_nombre) || 'General'}</span></td>
                     <td style="white-space:nowrap;">
                         <button onclick="descargarPartitura(${p.id})" style="background:none;border:none;color:#009B77;cursor:pointer;font-weight:bold;margin-right:10px;">
                             <i class="fa-solid fa-download"></i> Descargar
@@ -196,10 +214,10 @@ async function mostrarModalSubirPartitura(){
                 </select>
             </div>
             <div class="grid-full">
-                <label style="font-weight:600;">Instrumento Destino (opcional):</label>
+                <label style="font-weight:600;">Parte / Voz / Instrumento Destino (opcional):</label>
                 <select name="instrumento_id" class="login-input">
-                    <option value="">Todos los instrumentos</option>
-                    ${instrs.map(i => `<option value="${i.id}">${escapeHtml(i.nombre)}</option>`).join('')}
+                    <option value="">General / Todas las partes</option>
+                    ${_buildInstrumentoOptgroupsHtml(instrs)}
                 </select>
             </div>
             <div class="grid-full" style="display:flex;justify-content:flex-end;gap:10px;margin-top:15px;">
