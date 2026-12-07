@@ -29,6 +29,7 @@ def serialize_usuario(u):
         "requiere_activacion": not getattr(u, "password_set", True) or not u.password_hash,
         "requiere_cambio_clave": bool(getattr(u, "requiere_cambio_clave", False)),
         "agrupaciones": [a.id for a in u.agrupaciones],
+        "agrupaciones_nombres": [a.nombre for a in u.agrupaciones if getattr(a, "activa", True)],
         "creado_en": u.creado_en.isoformat() if u.creado_en else None,
     }
     if u.role == "alumno" and getattr(u, "alumno", None):
@@ -306,8 +307,20 @@ def actualizar_usuario(id):
     if usuario.id == current_user.id and "activo" in data and not data["activo"]:
         return jsonify({"error": "No puedes desactivar tu propia cuenta"}), 400
 
-    for campo in ("nombre", "apellido", "email", "role", "activo"):
+    for campo in ("cedula", "nombre", "apellido", "email", "role", "activo"):
         if campo in data:
+            if campo == "cedula":
+                cedula = (data["cedula"] or "").strip() if isinstance(data["cedula"], str) else ""
+                ok_ced, err_ced = validate_cedula(cedula)
+                if not ok_ced:
+                    return jsonify({"error": err_ced}), 400
+                dup_ced = Usuario.query.filter(
+                    Usuario.cedula == cedula, Usuario.id != usuario.id
+                ).first()
+                if dup_ced:
+                    return jsonify({"error": "Cédula ya registrada por otro usuario"}), 400
+                usuario.cedula = cedula
+                continue
             if campo == "role" and data["role"] not in ROLES_VALIDOS:
                 return jsonify({"error": f"Role inválido. Debe ser uno de {ROLES_VALIDOS}"}), 400
             if campo == "email":

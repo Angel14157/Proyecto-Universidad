@@ -53,6 +53,7 @@ async function renderUsuarios(){
                 <th>Nombre y Apellido</th>
                 <th>Correo</th>
                 <th>Rol</th>
+                <th>Agrupaciones</th>
                 <th>Estado Clave</th>
                 <th>Cuenta</th>
                 <th>Acciones</th>
@@ -104,21 +105,30 @@ function filtrarUsuariosRows(){
     const tbody = document.getElementById('tablaUsuariosBody');
     if(!tbody) return;
     tbody.innerHTML = list.length === 0
-        ? '<tr><td colspan="7" style="text-align:center;padding:20px;">No se encontraron usuarios.</td></tr>'
-        : list.map(u => `
+        ? '<tr><td colspan="8" style="text-align:center;padding:20px;">No se encontraron usuarios.</td></tr>'
+        : list.map(u => {
+            const agNombres = Array.isArray(u.agrupaciones_nombres) ? u.agrupaciones_nombres : [];
+            const agHtml = agNombres.length === 0
+                ? '<span style="color:var(--text-muted);font-size:0.84rem;">Sin asignar</span>'
+                : agNombres.map(n => `<span class="badge badge-info" style="margin:2px 3px 2px 0;display:inline-block;">${escapeHtml(n)}</span>`).join('');
+            return `
             <tr>
                 <td><strong>${escapeHtml(u.cedula)}</strong></td>
                 <td>${escapeHtml(u.nombre)} ${escapeHtml(u.apellido)}</td>
                 <td>${escapeHtml(u.email)}</td>
                 <td><span class="badge ${u.role==='admin'?'badge-danger':u.role==='profesor'?'badge-info':u.role==='jurado'?'badge-warning':'badge-success'}">${escapeHtml(u.role).toUpperCase()}</span></td>
+                <td style="min-width:170px;">${agHtml}</td>
                 <td>
                     ${u.requiere_activacion ?
                     '<span class="badge badge-warning" title="El usuario debe ingresar su cédula al sistema para crear su contraseña"><i class="fa-solid fa-clock-rotate-left"></i> Pendiente Activación</span>' :
                     '<span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Clave Configurada</span>'}
                 </td>
                 <td>${u.activo ? '<span class="badge badge-success">Activo</span>' : '<span class="badge badge-danger">Inactivo</span>'}</td>
-                <td>
-                    <button onclick="mostrarModalAsignarAgrupacion(${u.id})" style="background:none;border:none;color:#009B77;cursor:pointer;font-weight:bold;margin-right:8px;" title="Asignar a Agrupación">
+                <td style="white-space:nowrap;">
+                    <button onclick="mostrarModalEditarUsuario(${u.id})" style="background:none;border:none;color:#0284c7;cursor:pointer;font-weight:bold;margin-right:8px;" title="Editar Cédula y Datos">
+                        <i class="fa-solid fa-pen-to-square"></i> Editar
+                    </button>
+                    <button onclick="mostrarModalAsignarAgrupacion(${u.id})" style="background:none;border:none;color:#009B77;cursor:pointer;font-weight:bold;margin-right:8px;" title="Asignar o quitar Agrupación">
                         <i class="fa-solid fa-link"></i> Agrupación
                     </button>
                     ${u.activo ? `
@@ -129,7 +139,8 @@ function filtrarUsuariosRows(){
                         <i class="fa-solid fa-user-check"></i> Activar
                     </button>`}
                 </td>
-            </tr>`).join('');
+            </tr>`;
+        }).join('');
 }
 
 // Compat: recarga la página actual del servidor (antes re-filtraba en cliente)
@@ -261,6 +272,66 @@ function toggleModalPasswordInput(){
     }
 }
 
+async function mostrarModalEditarUsuario(userId){
+    const u = usuariosGlobalCache.find(x => x.id === userId);
+    if(!u){
+        showToast('No se encontraron los datos del usuario.', 'error');
+        return;
+    }
+    const isAdminUser = USER_ROLE === 'admin';
+    showModal(`
+        <h3 style="margin-bottom:15px;color:var(--text);"><i class="fa-solid fa-user-pen" style="color:#0284c7;"></i> Editar Usuario</h3>
+        <form id="formEditarUsuarioModal" class="grid-2">
+            <div>
+                <label style="font-weight:600;">Cédula de Identidad (*):</label>
+                <input type="text" name="cedula" class="login-input" required value="${escapeAttr(u.cedula || '')}" placeholder="V-12345678">
+            </div>
+            <div>
+                <label style="font-weight:600;">Rol (*):</label>
+                <select name="role" class="login-input" required ${(!isAdminUser && u.role === 'admin') ? 'disabled' : ''}>
+                    <option value="alumno" ${u.role==='alumno'?'selected':''}>Alumno / Músico</option>
+                    <option value="profesor" ${u.role==='profesor'?'selected':''}>Profesor</option>
+                    <option value="secretaria" ${u.role==='secretaria'?'selected':''}>Secretaría</option>
+                    ${isAdminUser ? `<option value="admin" ${u.role==='admin'?'selected':''}>Administrador General</option>` : ''}
+                </select>
+            </div>
+            <div>
+                <label style="font-weight:600;">Nombre (*):</label>
+                <input type="text" name="nombre" class="login-input" required value="${escapeAttr(u.nombre || '')}">
+            </div>
+            <div>
+                <label style="font-weight:600;">Apellido (*):</label>
+                <input type="text" name="apellido" class="login-input" required value="${escapeAttr(u.apellido || '')}">
+            </div>
+            <div class="grid-full">
+                <label style="font-weight:600;">Correo Electrónico (*):</label>
+                <input type="email" name="email" class="login-input" required value="${escapeAttr(u.email || '')}">
+            </div>
+            <div class="grid-full" style="display:flex;justify-content:flex-end;gap:10px;margin-top:15px;">
+                <button type="button" onclick="closeModal()" style="padding:10px 20px;border:none;background:var(--border-strong);color:var(--text);border-radius:6px;cursor:pointer;">Cancelar</button>
+                <button type="submit" class="btn-submit" style="width:auto;margin:0;padding:10px 25px;">
+                    <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios
+                </button>
+            </div>
+        </form>
+    `);
+
+    document.getElementById('formEditarUsuarioModal').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const body = Object.fromEntries(new FormData(e.target));
+        const res = await apiCall(`/usuarios/${userId}`, 'PUT', body);
+        if(res && res.ok){
+            showToast('Datos del usuario actualizados.', 'success');
+            closeModal();
+            await loadUsuariosPage(1);
+        } else {
+            let msg = 'Error al actualizar el usuario.';
+            if(res){ try { const ej = await res.json(); msg = ej.error || msg; } catch(_){} }
+            showToast(msg, 'error');
+        }
+    });
+}
+
 async function mostrarModalAsignarAgrupacion(userId){
     // El nombre NO se inyecta en onclick (escapeAttr se decodifica en contexto
     // JS → XSS). Se resuelve desde la caché de la página actual por id.
@@ -268,12 +339,26 @@ async function mostrarModalAsignarAgrupacion(userId){
     const userName = u ? `${u.nombre} ${u.apellido}` : `#${userId}`;
     const res = await apiCall('/usuarios/agrupaciones');
     const agrups = res && res.ok ? await res.json() : [];
+    const actualesIds = u && Array.isArray(u.agrupaciones) ? u.agrupaciones : [];
+    const actuales = agrups.filter(a => actualesIds.includes(a.id));
 
     showModal(`
-        <h3 style="margin-bottom:15px;color:var(--text);">Asignar Agrupación</h3>
-        <p style="margin-bottom:15px;">Usuario: <strong>${escapeHtml(userName)}</strong></p>
+        <h3 style="margin-bottom:15px;color:var(--text);">Gestionar Agrupaciones</h3>
+        <p style="margin-bottom:12px;">Usuario: <strong>${escapeHtml(userName)}</strong></p>
+        <div style="margin-bottom:16px;">
+            <label style="font-weight:600;display:block;margin-bottom:6px;">Agrupaciones actuales:</label>
+            ${actuales.length === 0
+                ? '<p style="color:var(--text-muted);font-size:0.9rem;margin:0;">Sin agrupaciones asignadas.</p>'
+                : actuales.map(a => `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;">
+                        <span>${escapeHtml(a.nombre)}</span>
+                        <button type="button" onclick="desasignarAgrupacionUsuario(${userId}, ${a.id})" style="background:none;border:none;color:#D81B60;cursor:pointer;font-weight:bold;">
+                            <i class="fa-solid fa-xmark"></i> Quitar
+                        </button>
+                    </div>`).join('')}
+        </div>
         <form id="formAsignarAgrup">
-            <label style="font-weight:600;">Selecciona Agrupación:</label>
+            <label style="font-weight:600;">Agregar a Agrupación:</label>
             <select id="selAsignarAgrupId" class="login-input" required style="margin-top:5px;">
                 <option value="">-- Selecciona --</option>
                 ${agrups.map(a => `<option value="${a.id}">${escapeHtml(a.nombre)}</option>`).join('')}
@@ -292,13 +377,26 @@ async function mostrarModalAsignarAgrupacion(userId){
             usuario_id: userId, agrupacion_id: agrupId
         });
         if(res && res.ok){
-            alert('Agrupación asignada exitosamente.');
+            showToast('Agrupación asignada exitosamente.', 'success');
             closeModal();
-            renderUsuarios();
+            await loadUsuariosPage(1);
         } else {
-            alert('Error asignando agrupación.');
+            showToast('Error asignando agrupación.', 'error');
         }
     });
+}
+
+async function desasignarAgrupacionUsuario(userId, agrupId){
+    const res = await apiCall('/usuarios/desasignar-agrupacion', 'POST', {
+        usuario_id: userId, agrupacion_id: agrupId
+    });
+    if(res && res.ok){
+        showToast('Agrupación removida.', 'warning');
+        closeModal();
+        await loadUsuariosPage(1);
+    } else {
+        showToast('Error removiendo agrupación.', 'error');
+    }
 }
 
 async function toggleActivoUsuario(id, activo){

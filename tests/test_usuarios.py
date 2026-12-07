@@ -31,6 +31,40 @@ class TestUsuarios:
         assert r.status_code == 200
         assert len(r.get_json()) == 3
 
+    def test_editar_cedula_y_agrupaciones_nombres(self, client, admin_h):
+        # Listar usuarios debe incluir nombres de agrupaciones asignadas
+        r_list = client.get("/api/v1/usuarios/", headers=admin_h)
+        assert r_list.status_code == 200
+        usuarios = r_list.get_json()
+        alumno = next(u for u in usuarios if u["cedula"] == "V-28765432")
+        assert isinstance(alumno["agrupaciones_nombres"], list)
+        assert len(alumno["agrupaciones_nombres"]) >= 1
+
+        # Editar cédula válida
+        r_ok = client.put(
+            f"/api/v1/usuarios/{alumno['id']}",
+            headers=admin_h,
+            json={"cedula": "V-28765439"},
+        )
+        assert r_ok.status_code == 200, r_ok.get_json()
+        assert r_ok.get_json()["cedula"] == "V-28765439"
+
+        # Rechazar formato inválido
+        r_bad = client.put(
+            f"/api/v1/usuarios/{alumno['id']}",
+            headers=admin_h,
+            json={"cedula": "123"},
+        )
+        assert r_bad.status_code == 400
+
+        # Rechazar cédula duplicada de otro usuario (admin V-00000001)
+        r_dup = client.put(
+            f"/api/v1/usuarios/{alumno['id']}",
+            headers=admin_h,
+            json={"cedula": "V-00000001"},
+        )
+        assert r_dup.status_code == 400
+
 
 class TestCambioRolCreaPerfil:
     """Cambio de rol: el perfil correspondiente debe existir tras el PUT."""
