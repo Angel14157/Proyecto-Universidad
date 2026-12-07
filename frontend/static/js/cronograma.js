@@ -7,14 +7,14 @@ async function renderCronograma(){
     const canCreate = ['profesor', 'secretaria', 'admin'].includes(USER_ROLE);
     const html = `
     <div id="bannerAlertasCronograma" style="margin-bottom:20px;"></div>
-    <div style="display:flex;gap:15px;flex-wrap:wrap;margin-bottom:20px;align-items:flex-end;">
-        <div>
+    <div class="module-toolbar">
+        <div class="filter-field">
             <label style="display:block;margin-bottom:5px;font-weight:600;">Agrupación:</label>
-            <select id="filtroAgrupCrono" class="login-input" style="width:200px;" onchange="cargarEventosCronograma()"><option value="">Todas</option></select>
+            <select id="filtroAgrupCrono" class="login-input" onchange="cargarEventosCronograma()"><option value="">Todas</option></select>
         </div>
-        <div>
+        <div class="filter-field">
             <label style="display:block;margin-bottom:5px;font-weight:600;">Tipo de Actividad:</label>
-            <select id="filtroTipoCrono" class="login-input" style="width:180px;" onchange="cargarEventosCronograma()">
+            <select id="filtroTipoCrono" class="login-input" onchange="cargarEventosCronograma()">
                 <option value="">Todos los tipos</option>
                 <option value="ensayo">Ensayo</option>
                 <option value="concierto">Concierto</option>
@@ -24,8 +24,8 @@ async function renderCronograma(){
             </select>
         </div>
         ${canCreate ? `
-        <div style="margin-left:auto;">
-            <button onclick="mostrarModalCrearEvento()" style="padding:12px 20px;background:#D81B60;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;">
+        <div class="toolbar-push-end">
+            <button onclick="mostrarModalCrearEvento()" class="btn-ui btn-ui-accent">
                 <i class="fa-solid fa-plus"></i> Programar Evento
             </button>
         </div>` : ''}
@@ -47,8 +47,12 @@ async function cargarSelectoresCronograma(){
 }
 
 async function cargarAlertasCronograma(){
+    const banner = document.getElementById('bannerAlertasCronograma');
     const res = await apiCall('/cronograma/eventos/alertas');
-    if(!res || !res.ok) return;
+    if(!res || !res.ok){
+        if(banner) banner.innerHTML = '';
+        return;
+    }
     const alertas = await res.json();
     if(alertas.length > 0){
         const html = `<div class="cronograma-alert-banner">
@@ -61,7 +65,9 @@ async function cargarAlertasCronograma(){
                     ${a.mensaje_alerta ? `<div class="crono-alert-msg"><i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(a.mensaje_alerta)}</div>` : ''}
                 </div>`).join('')}
         </div>`;
-        document.getElementById('bannerAlertasCronograma').innerHTML = html;
+        if(banner) banner.innerHTML = html;
+    } else if(banner) {
+        banner.innerHTML = '';
     }
 }
 
@@ -76,26 +82,31 @@ async function cargarEventosCronograma(page){
     params.set('per_page', '50');
 
     const res = await apiCall('/cronograma/eventos?' + params.toString());
-    if(!res || !res.ok) return;
+    if(!res || !res.ok){
+        let msg = 'No tienes permiso para ver eventos de esa agrupación.';
+        if(res){ try { const ej = await res.json(); msg = ej.error || msg; } catch(e){} }
+        document.getElementById('listaEventosCronograma').innerHTML = `<p style="padding:20px;text-align:center;color:#c62828;">${escapeHtml(msg)}</p>`;
+        return;
+    }
     const rawE = await res.json();
     const eventos = _items(rawE);
 
     const canManage = ['profesor', 'secretaria', 'admin'].includes(USER_ROLE);
     document.getElementById('listaEventosCronograma').innerHTML = _avisoTruncado(rawE) + (eventos.length === 0
         ? '<p style="padding:20px;text-align:center;">No hay actividades programadas con los criterios seleccionados.</p>'
-        : `<table class="members-table">
+        : `<div class="table-scroll"><table class="members-table">
             <thead><tr><th>Título</th><th>Tipo</th><th>Agrupación</th><th>Inicio</th><th>Fin</th><th>Lugar</th><th>Creado por</th>${canManage?'<th>Acciones</th>':''}</tr></thead>
             <tbody>${eventos.map(e => `
                 <tr>
                     <td><strong>${escapeHtml(e.titulo)}</strong></td>
                     <td><span class="badge ${e.tipo==='concierto'?'badge-danger':e.tipo==='ensayo'?'badge-info':'badge-warning'}">${escapeHtml(e.tipo)}</span></td>
                     <td>${escapeHtml(e.agrupacion_nombre)}</td>
-                    <td>${escapeHtml((e.fecha_inicio||'').replace('T',' '))}</td>
-                    <td>${escapeHtml((e.fecha_fin||'').replace('T',' '))}</td>
+                    <td style="white-space:nowrap;">${escapeHtml((e.fecha_inicio||'').replace('T',' '))}</td>
+                    <td style="white-space:nowrap;">${escapeHtml((e.fecha_fin||'').replace('T',' '))}</td>
                     <td>${escapeHtml(e.lugar) || '-'}</td>
                     <td>${escapeHtml(e.creado_por_nombre) || 'Sistema'}</td>
                     ${canManage ? `
-                    <td>
+                    <td style="white-space:nowrap;">
                         <button onclick="mostrarModalEditarEvento(${e.id})" class="btn-action edit">
                             <i class="fa-solid fa-pen-to-square"></i> Editar
                         </button>
@@ -105,7 +116,7 @@ async function cargarEventosCronograma(page){
                     </td>` : ''}
                 </tr>`).join('')}
             </tbody>
-        </table>`) + _pagControls(rawE, 'cargarEventosCronograma');
+        </table></div>`) + _pagControls(rawE, 'cargarEventosCronograma');
 }
 
 async function mostrarModalEditarEvento(id){

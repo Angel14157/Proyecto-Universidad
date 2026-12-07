@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1.0">
-    <meta name="color-scheme" content="light dark">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" id="metaColorScheme" content="only light">
+    <meta name="theme-color" id="metaThemeColor" content="#111827">
+    <meta name="darkreader-lock">
     <title>Núcleo Los Teques - Dashboard</title>
-    <link rel="stylesheet" href="/static/style.css?v=18.0">
+    <link rel="stylesheet" href="/static/style.css?v=25.0">
     <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
     <style>
         .badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
@@ -24,6 +26,10 @@
         .tab-btn.active { color: var(--primary); }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
         .grid-full { grid-column: span 2; }
+        @media (max-width: 640px) {
+            .grid-2 { grid-template-columns: 1fr; gap: 12px; }
+            .grid-full { grid-column: span 1; }
+        }
         .fade-enter { animation: fadeInUp 0.4s ease both; }
         .fade-exit { animation: fadeInUp 0.3s ease reverse both; }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
@@ -34,22 +40,27 @@
 <body class="dashboard-body">
 
 <header class="dashboard-header">
-    <div style="display:flex;align-items:center;gap:10px;">
-        <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()">&#9776;</button>
-        <h1>Núcleo Los Teques</h1>
+    <div class="header-left">
+        <button class="hamburger-btn" id="hamburgerBtn" onclick="toggleSidebar()" aria-label="Abrir menú">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+        <h1 class="header-title">Núcleo Los Teques</h1>
     </div>
     <div class="user-welcome">
-        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Cambiar tema">
+        <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Cambiar tema" aria-label="Cambiar tema">
             <i class="fa-solid fa-moon" id="themeIcon"></i>
             <span class="theme-toggle-text" id="themeLabel">Oscuro</span>
         </button>
-        Bienvenido/a, <span id="userName">Cargando…</span>
-        <span id="userRoleBadge" class="badge badge-info" style="margin-left:10px;"></span>
-        <a href="#" id="btnChangePass" style="color:#fff;margin-left:20px;text-decoration:none;" title="Cambiar contraseña">
-            <i class="fa-solid fa-key"></i> Clave
+        <div class="header-user-info">
+            <span class="header-greeting">Bienvenido/a,</span>
+            <span id="userName" class="header-user-name">Cargando…</span>
+            <span id="userRoleBadge" class="badge badge-info"></span>
+        </div>
+        <a href="#" id="btnChangePass" class="header-action-link" title="Cambiar contraseña" aria-label="Cambiar contraseña">
+            <i class="fa-solid fa-key"></i><span class="header-action-text">Clave</span>
         </a>
-        <a href="#" id="btnLogout" style="color:#f2c94c;margin-left:20px;text-decoration:none;">
-            <i class="fa-solid fa-right-from-bracket"></i> Salir
+        <a href="#" id="btnLogout" class="header-action-link header-logout-link" title="Cerrar sesión" aria-label="Cerrar sesión">
+            <i class="fa-solid fa-right-from-bracket"></i><span class="header-action-text">Salir</span>
         </a>
     </div>
 </header>
@@ -57,6 +68,7 @@
 <div class="dashboard-container">
     <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
     <aside class="sidebar" id="mainSidebar">
+        <div class="sidebar-mobile-user" id="sidebarMobileUser"></div>
         <div class="sidebar-buttons" id="sidebarContent"></div>
     </aside>
 
@@ -75,12 +87,12 @@
 <!-- Toast Container -->
 <div id="toastContainer" class="toast-container"></div>
 
-<script src="/static/js/common.js"></script>
-<script src="/static/js/asistencia.js"></script>
-<script src="/static/js/partituras.js"></script>
-<script src="/static/js/cronograma.js"></script>
-<script src="/static/js/audiciones.js"></script>
-<script src="/static/js/usuarios.js"></script>
+<script src="/static/js/common.js?v=26.1"></script>
+<script src="/static/js/asistencia.js?v=25.0"></script>
+<script src="/static/js/partituras.js?v=25.1"></script>
+<script src="/static/js/cronograma.js?v=25.1"></script>
+<script src="/static/js/audiciones.js?v=25.0"></script>
+<script src="/static/js/usuarios.js?v=25.1"></script>
 <script>
 /* Inicialización (debe ir tras cargar los módulos) */
 initTheme();

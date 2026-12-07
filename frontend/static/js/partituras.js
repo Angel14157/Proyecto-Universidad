@@ -6,30 +6,30 @@ let partiturasPage = 1;
 async function renderPartituras(){
     const canUpload = ['profesor', 'secretaria', 'admin'].includes(USER_ROLE);
     const html = `
-    <div style="display:flex;gap:15px;flex-wrap:wrap;margin-bottom:20px;align-items:flex-end;">
-        <div>
+    <div class="module-toolbar">
+        <div class="filter-field">
             <label style="display:block;margin-bottom:5px;font-weight:600;">Agrupación:</label>
-            <select id="filtroAgrupPart" class="login-input" style="width:160px;" onchange="actualizarListaPartituras()"><option value="">Todas</option></select>
+            <select id="filtroAgrupPart" class="login-input" onchange="actualizarListaPartituras()"><option value="">Todas</option></select>
         </div>
-        <div>
+        <div class="filter-field">
             <label style="display:block;margin-bottom:5px;font-weight:600;">Instrumento:</label>
-            <select id="filtroInstPart" class="login-input" style="width:160px;" onchange="actualizarListaPartituras()"><option value="">Todos</option></select>
+            <select id="filtroInstPart" class="login-input" onchange="actualizarListaPartituras()"><option value="">Todos</option></select>
         </div>
-        <div>
+        <div class="filter-field">
             <label style="display:block;margin-bottom:5px;font-weight:600;">Cátedra:</label>
-            <input type="text" id="filtroCatPart" class="login-input" placeholder="Ej. Cuerdas" style="width:140px;" onkeyup="debouncedActualizarListaPartituras()">
+            <input type="text" id="filtroCatPart" class="login-input" placeholder="Ej. Cuerdas" onkeyup="debouncedActualizarListaPartituras()">
         </div>
-        <div>
+        <div class="filter-field">
             <label style="display:block;margin-bottom:5px;font-weight:600;">Obra:</label>
-            <input type="text" id="filtroObraPart" class="login-input" placeholder="Nombre de obra" style="width:150px;" onkeyup="debouncedActualizarListaPartituras()">
+            <input type="text" id="filtroObraPart" class="login-input" placeholder="Nombre de obra" onkeyup="debouncedActualizarListaPartituras()">
         </div>
-        <div>
+        <div class="filter-field">
             <label style="display:block;margin-bottom:5px;font-weight:600;">Compositor:</label>
-            <input type="text" id="filtroCompPart" class="login-input" placeholder="Ej. Beethoven" style="width:150px;" onkeyup="debouncedActualizarListaPartituras()">
+            <input type="text" id="filtroCompPart" class="login-input" placeholder="Ej. Beethoven" onkeyup="debouncedActualizarListaPartituras()">
         </div>
         ${canUpload ? `
-        <div style="margin-left:auto;">
-            <button onclick="mostrarModalSubirPartitura()" style="padding:12px 20px;background:#D81B60;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;">
+        <div class="toolbar-push-end">
+            <button onclick="mostrarModalSubirPartitura()" class="btn-ui btn-ui-accent">
                 <i class="fa-solid fa-cloud-arrow-up"></i> Subir PDF
             </button>
         </div>` : ''}
@@ -72,14 +72,19 @@ async function actualizarListaPartituras(page){
     params.set('per_page', '50');
 
     const res = await apiCall('/partituras/?' + params.toString());
-    if(!res || !res.ok) return;
+    if(!res || !res.ok){
+        let msg = 'No tienes permiso para ver partituras de esa agrupación.';
+        if(res){ try { const ej = await res.json(); msg = ej.error || msg; } catch(e){} }
+        document.getElementById('listaPartituras').innerHTML = `<p style="padding:20px;text-align:center;color:#c62828;">${escapeHtml(msg)}</p>`;
+        return;
+    }
     const rawP = await res.json();
     const items = _items(rawP);
     const canManage = ['profesor', 'secretaria', 'admin'].includes(USER_ROLE);
     
     document.getElementById('listaPartituras').innerHTML = _avisoTruncado(rawP) + (items.length === 0
         ? '<p style="padding:20px;text-align:center;">No hay partituras registradas con esos filtros.</p>'
-        : `<table class="members-table">
+        : `<div class="table-scroll"><table class="members-table">
             <thead><tr><th>Título</th><th>Obra</th><th>Compositor</th><th>Cátedra</th><th>Agrupación</th><th>Instrumento</th><th>Acciones</th></tr></thead>
             <tbody>${items.map(p => `
                 <tr>
@@ -89,7 +94,7 @@ async function actualizarListaPartituras(page){
                     <td>${escapeHtml(p.catedra) || '-'}</td>
                     <td>${escapeHtml(p.agrupacion_nombre)}</td>
                     <td>${escapeHtml(p.instrumento_nombre) || 'General'}</td>
-                    <td>
+                    <td style="white-space:nowrap;">
                         <button onclick="descargarPartitura(${p.id})" style="background:none;border:none;color:#009B77;cursor:pointer;font-weight:bold;margin-right:10px;">
                             <i class="fa-solid fa-download"></i> Descargar
                         </button>
@@ -103,7 +108,7 @@ async function actualizarListaPartituras(page){
                     </td>
                 </tr>`).join('')}
             </tbody>
-        </table>`) + _pagControls(rawP, 'actualizarListaPartituras');
+        </table></div>`) + _pagControls(rawP, 'actualizarListaPartituras');
 }
 
 const debouncedActualizarListaPartituras = debounce(actualizarListaPartituras, 350);
@@ -125,9 +130,14 @@ async function previsualizarPartitura(id){
     const res = await apiCall('/partituras/' + id);
     const titulo = res && res.ok ? (await res.json()).titulo : 'Partitura';
     showModal(`
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
-            <h3>Previsualización: ${escapeHtml(titulo)}</h3>
-            <button onclick="closeModal()" style="border:none;background:none;font-size:1.2rem;cursor:pointer;">✖</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px;flex-wrap:wrap;">
+            <h3 style="margin:0;font-size:1.05rem;">Previsualización: ${escapeHtml(titulo)}</h3>
+            <div style="display:flex;align-items:center;gap:8px;">
+                <button onclick="descargarPartitura(${id})" class="btn-ui btn-ui-soft" style="padding:6px 12px;font-size:0.82rem;">
+                    <i class="fa-solid fa-download"></i> Descargar
+                </button>
+                <button onclick="closeModal()" style="border:none;background:none;font-size:1.25rem;cursor:pointer;color:var(--text);padding:4px 8px;" aria-label="Cerrar">✖</button>
+            </div>
         </div>
         <div id="previewPartBody" style="text-align:center;padding:20px;">Cargando PDF…</div>
     `);
@@ -137,7 +147,7 @@ async function previsualizarPartitura(id){
     if(!pdfRes || !pdfRes.ok){ box.innerHTML = '<p>Error al cargar la previsualización.</p>'; return; }
     const blob = await pdfRes.blob();
     const url = URL.createObjectURL(blob);
-    box.innerHTML = `<iframe src="${url}" style="width:100%;height:70vh;border:none;border-radius:8px;"></iframe>`;
+    box.innerHTML = `<iframe src="${url}" style="width:100%;height:65vh;height:65dvh;border:none;border-radius:8px;"></iframe>`;
 }
 
 async function eliminarPartitura(id){

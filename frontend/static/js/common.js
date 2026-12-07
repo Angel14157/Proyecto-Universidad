@@ -31,16 +31,28 @@ function _pagControls(d, fnName){
     const btn = 'padding:8px 14px;border:1px solid var(--border-color,#e2e8f0);background:var(--card-bg,#fff);color:var(--text,#1e293b);border-radius:6px;cursor:pointer;font-weight:600;';
     const prev = page > 1 ? `<button type="button" style="${btn}" onclick="${fnName}(${page-1})">◀ Anterior</button>` : '';
     const next = page < d.pages ? `<button type="button" style="${btn}" onclick="${fnName}(${page+1})">Siguiente ▶</button>` : '';
-    return `<div style="display:flex;gap:10px;justify-content:center;align-items:center;margin:14px 0;font-weight:600;">
+    return `<div style="display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin:14px 0;font-weight:600;text-align:center;">
         ${prev}<span>Página ${page} de ${d.pages} · ${total} en total</span>${next}
     </div>`;
 }
 
 function checkAuth(){
     if(!getToken()){ window.location.href = '/login'; return false; }
-    document.getElementById('userName').textContent = localStorage.getItem('nombre') || 'Usuario';
+    const nombre = localStorage.getItem('nombre') || 'Usuario';
+    document.getElementById('userName').textContent = nombre;
     const roleBadge = document.getElementById('userRoleBadge');
     if(roleBadge) roleBadge.textContent = USER_ROLE.toUpperCase();
+    const mobileUser = document.getElementById('sidebarMobileUser');
+    if(mobileUser){
+        mobileUser.innerHTML = `
+            <div class="sidebar-mobile-user-head">
+                <div class="sidebar-mobile-avatar"><i class="fa-solid fa-user"></i></div>
+                <div class="sidebar-mobile-meta">
+                    <strong>${escapeHtml(nombre)}</strong>
+                    <span class="badge badge-info">${escapeHtml(USER_ROLE.toUpperCase())}</span>
+                </div>
+            </div>`;
+    }
     return true;
 }
 
@@ -133,7 +145,7 @@ async function navigateTo(module){
     const btn = document.querySelector(`[data-module="${module}"]`);
     if(btn) btn.classList.add('active');
 
-    if(window.innerWidth <= 640){
+    if(window.innerWidth <= 860){
         const sidebar = document.getElementById('mainSidebar');
         const overlay = document.getElementById('sidebarOverlay');
         sidebar.classList.remove('open');
@@ -180,18 +192,25 @@ function showToast(msg, type='success'){
     }, 3000);
 }
 
+function applyTheme(theme){
+    const valid = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', valid);
+    const meta = document.getElementById('metaColorScheme');
+    if(meta) meta.setAttribute('content', valid === 'dark' ? 'only dark' : 'only light');
+    const tc = document.getElementById('metaThemeColor');
+    if(tc) tc.setAttribute('content', valid === 'dark' ? '#0e141d' : '#111827');
+    updateThemeUI(valid);
+}
+
 function initTheme(){
-    const theme = localStorage.getItem('theme') || 'light';
-    document.documentElement.setAttribute('data-theme', theme);
-    updateThemeUI(theme);
+    applyTheme(localStorage.getItem('theme') || 'light');
 }
 
 function toggleTheme(){
     const current = document.documentElement.getAttribute('data-theme');
     const next = current === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
     localStorage.setItem('theme', next);
-    updateThemeUI(next);
+    applyTheme(next);
 }
 
 function updateThemeUI(theme){
@@ -208,8 +227,69 @@ function updateThemeUI(theme){
 }
 
 /* ─────────────────────────────────────────────────────────────
-   0. DASHBOARD DE ADMINISTRACIÓN (ESTADÍSTICAS)
+   0. DASHBOARD DE ADMINISTRACIÓN (ESTADÍSTICAS Y GRÁFICOS)
    ───────────────────────────────────────────────────────────── */
+function animateCounter(el, target, suffix=''){
+    if(!el) return;
+    const isFloat = String(target).includes('.');
+    const end = parseFloat(target) || 0;
+    const duration = 650;
+    const startTime = performance.now();
+    function tick(now){
+        const p = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - p, 3);
+        const val = end * eased;
+        el.textContent = (isFloat ? val.toFixed(1) : Math.round(val)) + suffix;
+        if(p < 1) requestAnimationFrame(tick);
+        else el.textContent = (isFloat ? end.toFixed(1) : Math.round(end)) + suffix;
+    }
+    requestAnimationFrame(tick);
+}
+
+function renderDonutRolesSVG(roles){
+    const items = [
+        { key: 'alumno', label: 'Alumnos', color: '#008f6b' },
+        { key: 'profesor', label: 'Profesores', color: '#0284c7' },
+        { key: 'secretaria', label: 'Secretaría', color: '#d97706' },
+        // { key: 'jurado', label: 'Jurados', color: '#7c3aed' }, // Oculto temporalmente con audiciones
+        { key: 'admin', label: 'Admins', color: '#d9485f' },
+    ];
+    const total = items.reduce((acc, it) => acc + (roles[it.key] || 0), 0);
+    const radius = 46;
+    const circ = 2 * Math.PI * radius;
+    let offset = 0;
+    const segments = total > 0 ? items.map(it => {
+        const v = roles[it.key] || 0;
+        if(v === 0) return '';
+        const dash = (v / total) * circ;
+        const seg = `<circle cx="60" cy="60" r="${radius}" fill="none" stroke="${it.color}" stroke-width="14" stroke-dasharray="${dash.toFixed(2)} ${(circ - dash).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 60 60)" />`;
+        offset += dash;
+        return seg;
+    }).join('') : `<circle cx="60" cy="60" r="${radius}" fill="none" stroke="var(--border)" stroke-width="14" />`;
+
+    const legend = items.map(it => `
+        <div class="donut-legend-item">
+            <span class="donut-dot" style="background:${it.color};"></span>
+            <span class="donut-legend-label">${it.label}</span>
+            <strong class="donut-legend-val">${roles[it.key] || 0}</strong>
+        </div>`).join('');
+
+    return `
+    <div class="donut-wrap">
+        <div class="donut-svg-box">
+            <svg viewBox="0 0 120 120" width="128" height="128" aria-label="Distribución de usuarios por rol">
+                <circle cx="60" cy="60" r="${radius}" fill="none" stroke="var(--border)" stroke-width="14" opacity="0.35" />
+                ${segments}
+            </svg>
+            <div class="donut-center">
+                <div class="donut-center-num">${total}</div>
+                <div class="donut-center-sub">Activos</div>
+            </div>
+        </div>
+        <div class="donut-legend">${legend}</div>
+    </div>`;
+}
+
 async function renderInicio(){
     const res = await apiCall('/dashboard/stats');
     if(!res || !res.ok){
@@ -217,42 +297,152 @@ async function renderInicio(){
         return;
     }
     const s = await res.json();
+    const agrupaciones = s.agrupaciones_resumen || [];
+    const roles = s.roles_distribucion || {};
+    const eventos = s.proximos_eventos || [];
+
+    const agrupBarsHtml = agrupaciones.length === 0
+        ? '<p class="dash-empty">No hay agrupaciones activas registradas.</p>'
+        : agrupaciones.map(ag => {
+            const tieneAsist = ag.porcentaje_asistencia !== null && ag.porcentaje_asistencia !== undefined;
+            const pct = tieneAsist ? ag.porcentaje_asistencia : 0;
+            const barColor = !tieneAsist ? 'var(--border-strong)' : pct >= 75 ? 'var(--primary)' : 'var(--secondary)';
+            return `
+            <div class="agrup-bar-row">
+                <div class="agrup-bar-head">
+                    <div>
+                        <strong>${escapeHtml(ag.nombre)}</strong>
+                        <span class="agrup-meta-pill">${escapeHtml(ag.tipo)} · ${ag.alumnos} alumno${ag.alumnos === 1 ? '' : 's'}</span>
+                    </div>
+                    <span class="agrup-pct">${tieneAsist ? pct + '%' : 'Sin registros'}</span>
+                </div>
+                <div class="agrup-bar-track">
+                    <div class="agrup-bar-fill" style="width:${tieneAsist ? Math.max(4, pct) : 0}%;background:${barColor};"></div>
+                </div>
+            </div>`;
+        }).join('');
+
+    const eventosHtml = eventos.length === 0
+        ? `<div class="dash-empty-box">
+                <i class="fa-regular fa-calendar"></i>
+                <div>
+                    <strong>Sin ensayos ni conciertos próximos</strong>
+                    <p>Programa una actividad en el cronograma para mostrarla aquí.</p>
+                </div>
+           </div>`
+        : eventos.map(ev => `
+            <div class="dash-event-item">
+                <span class="badge ${ev.tipo==='concierto'?'badge-danger':ev.tipo==='ensayo'?'badge-info':'badge-warning'}">${escapeHtml(ev.tipo)}</span>
+                <div class="dash-event-info">
+                    <strong>${escapeHtml(ev.titulo)}</strong>
+                    <small>${escapeHtml(ev.agrupacion_nombre)} · ${escapeHtml((ev.fecha_inicio||'').replace('T',' ').substring(0,16))} · ${escapeHtml(ev.lugar)}</small>
+                </div>
+            </div>`).join('');
+
     const html = `
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-icon"><i class="fa-solid fa-users"></i></div>
             <div class="stat-info">
-                <div class="stat-number">${s.total_usuarios}</div>
-                <div class="stat-label">Usuarios Registrados</div>
+                <div class="stat-number" id="kpiUsuarios">0</div>
+                <div class="stat-label">Usuarios Activos</div>
             </div>
         </div>
         <div class="stat-card">
             <div class="stat-icon"><i class="fa-solid fa-music"></i></div>
             <div class="stat-info">
-                <div class="stat-number">${s.total_agrupaciones}</div>
+                <div class="stat-number" id="kpiAgrup">0</div>
                 <div class="stat-label">Agrupaciones Activas</div>
             </div>
         </div>
         <div class="stat-card">
             <div class="stat-icon"><i class="fa-solid fa-calendar-check"></i></div>
             <div class="stat-info">
-                <div class="stat-number">${s.porcentaje_asistencia_global}%</div>
+                <div class="stat-number" id="kpiAsist">0%</div>
                 <div class="stat-label">Asistencia Global</div>
             </div>
         </div>
         <div class="stat-card">
-            <div class="stat-icon"><i class="fa-solid fa-clipboard-list"></i></div>
+            <div class="stat-icon stat-icon-accent"><i class="fa-solid fa-file-pdf"></i></div>
             <div class="stat-info">
-                <div class="stat-number">${s.postulaciones_pendientes}</div>
-                <div class="stat-label">Postulaciones Pendientes</div>
+                <div class="stat-number" id="kpiPart">0</div>
+                <div class="stat-label">Partituras en Biblioteca</div>
             </div>
         </div>
     </div>
-    <div style="background:var(--green-subtle);padding:22px;border-radius:12px;border:1px solid var(--border);border-left:4px solid var(--primary);margin-top:10px;">
-        <p style="color:var(--text);margin-bottom:6px;font-weight:600;"><i class="fa-solid fa-circle-info" style="color:var(--primary);margin-right:8px;"></i> Bienvenido al panel de administración del <strong>Núcleo Los Teques</strong>.</p>
-        <p style="color:var(--text-muted);font-size:0.9rem;">Utiliza el menú lateral para gestionar usuarios, asistencia, partituras, cronograma y audiciones.</p>
+
+    <div class="dash-panels-grid">
+        <section class="dash-panel">
+            <div class="dash-panel-head">
+                <div>
+                    <h3><i class="fa-solid fa-chart-column"></i> Agrupaciones y Asistencia</h3>
+                    <p>Rendimiento de asistencia y matrícula por agrupación</p>
+                </div>
+                <button type="button" class="btn-ui btn-ui-soft" onclick="navigateTo('asistencia')">
+                    Pasar lista <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+            <div class="agrup-bars-list">${agrupBarsHtml}</div>
+        </section>
+
+        <section class="dash-panel">
+            <div class="dash-panel-head">
+                <div>
+                    <h3><i class="fa-solid fa-chart-pie"></i> Comunidad por Rol</h3>
+                    <p>Distribución de cuentas activas del núcleo</p>
+                </div>
+                <button type="button" class="btn-ui btn-ui-soft" onclick="navigateTo('usuarios')">
+                    Gestionar <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+            ${renderDonutRolesSVG(roles)}
+        </section>
+    </div>
+
+    <div class="dash-panels-grid" style="margin-top:20px;">
+        <section class="dash-panel">
+            <div class="dash-panel-head">
+                <div>
+                    <h3><i class="fa-solid fa-calendar-days"></i> Próximas Actividades</h3>
+                    <p>Ensayos, conciertos y clases programadas</p>
+                </div>
+                <button type="button" class="btn-ui btn-ui-soft" onclick="navigateTo('cronograma')">
+                    Ver cronograma <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+            <div class="dash-events-list">${eventosHtml}</div>
+        </section>
+
+        <section class="dash-panel">
+            <div class="dash-panel-head">
+                <div>
+                    <h3><i class="fa-solid fa-bolt"></i> Acciones Rápidas</h3>
+                    <p>Atajos frecuentes de administración (${s.total_partituras || 0} partitura${s.total_partituras === 1 ? '' : 's'} en biblioteca)</p>
+                </div>
+            </div>
+            <div class="quick-actions-grid">
+                <button type="button" class="quick-action-card" onclick="navigateTo('usuarios')">
+                    <i class="fa-solid fa-id-card"></i>
+                    <span>Pre-registrar por cédula</span>
+                </button>
+                <button type="button" class="quick-action-card" onclick="navigateTo('partituras')">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>Biblioteca de partituras</span>
+                </button>
+                <button type="button" class="quick-action-card" onclick="navigateTo('cronograma')">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span>Programar actividades</span>
+                </button>
+            </div>
+        </section>
     </div>`;
+
     document.getElementById('contentBody').innerHTML = html;
+
+    animateCounter(document.getElementById('kpiUsuarios'), s.total_usuarios || 0);
+    animateCounter(document.getElementById('kpiAgrup'), s.total_agrupaciones || 0);
+    animateCounter(document.getElementById('kpiAsist'), s.porcentaje_asistencia_global || 0, '%');
+    animateCounter(document.getElementById('kpiPart'), s.total_partituras || 0);
 }
 
 function mostrarModalCambioClave(obligatorio=false){
@@ -306,7 +496,7 @@ function toggleSidebar(){
 document.addEventListener('click', function(e){
     const sidebar = document.getElementById('mainSidebar');
     const hamburger = document.getElementById('hamburgerBtn');
-    if(window.innerWidth <= 640 && sidebar.classList.contains('open') && 
+    if(window.innerWidth <= 860 && sidebar.classList.contains('open') && 
        !sidebar.contains(e.target) && !hamburger.contains(e.target)){
         toggleSidebar();
     }

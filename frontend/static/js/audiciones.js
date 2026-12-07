@@ -6,7 +6,7 @@ let convocatoriasPage = 1;
 
 async function renderAudiciones(){
     const html = `
-    <div style="border-bottom:2px solid #edf2f7;margin-bottom:20px;display:flex;gap:10px;">
+    <div class="module-tabs">
         <button class="tab-btn active" id="tabConvBtn" onclick="switchAudicionesTab('convocatorias')">Convocatorias de Admisión</button>
         <button class="tab-btn" id="tabAspBtn" onclick="switchAudicionesTab('aspirantes')">Aspirantes & Matriz de Evaluación</button>
     </div>
@@ -32,10 +32,10 @@ async function switchAudicionesTab(tab){
 
         container.innerHTML = `
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:15px;">
-            ${['admin','secretaria','profesor'].includes(USER_ROLE) ? `<button onclick="mostrarModalCrearAspirante()" style="padding:10px 18px;background:#009B77;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;">+ Nuevo aspirante</button>` : ''}
-            ${USER_ROLE==='admin' ? `<button onclick="mostrarModalProgramarAudicion()" style="padding:10px 18px;background:#1d4ed8;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;">+ Programar audición</button>` : ''}
+            ${['admin','secretaria','profesor'].includes(USER_ROLE) ? `<button onclick="mostrarModalCrearAspirante()" class="btn-ui btn-ui-primary"><i class="fa-solid fa-user-plus"></i> Nuevo aspirante</button>` : ''}
+            ${USER_ROLE==='admin' ? `<button onclick="mostrarModalProgramarAudicion()" class="btn-ui btn-ui-soft"><i class="fa-solid fa-calendar-plus"></i> Programar audición</button>` : ''}
         </div>
-        <div style="display:grid;grid-template-columns:300px 1fr;gap:20px;">
+        <div class="audiciones-split">
             <div>
                 <h3>Lista de Aspirantes</h3>
                 <div style="margin:10px 0;">
@@ -44,12 +44,12 @@ async function switchAudicionesTab(tab){
                         ${convs.map(c => `<option value="${c.id}">${escapeHtml(c.titulo)}</option>`).join('')}
                     </select>
                 </div>
-                <div id="listaAspirantesSidebar" style="max-height:60vh;overflow-y:auto;">
+                <div id="listaAspirantesSidebar" class="aspirantes-list-box">
                     <p>Cargando aspirantes…</p>
                 </div>
             </div>
-            <div id="expedienteAspiranteArea" style="background:var(--card-bg-subtle);padding:20px;border-radius:12px;border:1px solid var(--border);">
-                <p style="text-align:center;padding:40px;color:var(--text-muted);">Selecciona un aspirante de la lista para ver su expediente y calificarlo.</p>
+            <div id="expedienteAspiranteArea" style="background:var(--card-bg-subtle);padding:20px;border-radius:12px;border:1px solid var(--border);min-width:0;">
+                <p style="text-align:center;padding:30px 12px;color:var(--text-muted);">Selecciona un aspirante de la lista para ver su expediente y calificarlo.</p>
             </div>
         </div>`;
         await filtrarAspirantesAudicion(1);
@@ -65,25 +65,25 @@ async function cargarConvocatoriasAudicion(page){
     const container = document.getElementById('tabAudicionesContent');
 
     container.innerHTML = _avisoTruncado(rawC) + `
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;">
+        <div class="module-section-head">
             <h3>Convocatorias Registradas</h3>
-            ${isAdmin ? `<button onclick="mostrarModalCrearConvocatoria()" style="padding:10px 20px;background:#D81B60;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;">+ Nueva Convocatoria</button>` : ''}
+            ${isAdmin ? `<button onclick="mostrarModalCrearConvocatoria()" class="btn-ui btn-ui-accent"><i class="fa-solid fa-plus"></i> Nueva Convocatoria</button>` : ''}
         </div>
-        <table class="members-table">
+        <div class="table-scroll"><table class="members-table">
             <thead><tr><th>#</th><th>Título</th><th>Fechas</th><th>Estado</th><th>Acciones</th></tr></thead>
             <tbody>${convocatorias.length === 0 ? '<tr><td colspan="5">No hay convocatorias creadas.</td></tr>' :
                 convocatorias.map(c => `
                 <tr>
                     <td>${c.id}</td>
                     <td><strong>${escapeHtml(c.titulo)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(c.descripcion)||''}</small></td>
-                    <td>${escapeHtml(c.fecha_inicio)} al ${escapeHtml(c.fecha_fin)}</td>
+                    <td style="white-space:nowrap;">${escapeHtml(c.fecha_inicio)} al ${escapeHtml(c.fecha_fin)}</td>
                     <td>${c.activa ? '<span class="badge badge-success">ACTIVA</span>' : '<span class="badge badge-warning">CERRADA</span>'}</td>
                     <td>
                         ${isAdmin ? `<button onclick="toggleConvocatoria(${c.id})" style="background:none;border:none;color:#009B77;cursor:pointer;font-weight:bold;">${c.activa?'Cerrar':'Activar'}</button>` : '-'}
                     </td>
                 </tr>`).join('')}
             </tbody>
-        </table>` + _pagControls(rawC, 'cargarConvocatoriasAudicion');
+        </table></div>` + _pagControls(rawC, 'cargarConvocatoriasAudicion');
 }
 
 
@@ -165,13 +165,13 @@ async function cargarExpedienteAspirante(id){
 
     const html = `
     <h3 style="color:var(--text);margin-bottom:10px;">Expediente: ${escapeHtml(a.nombre)} ${escapeHtml(a.apellido)}</h3>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:0.95rem;margin-bottom:20px;">
+    <div class="expediente-meta-grid">
         <div><strong>Cédula:</strong> ${escapeHtml(a.cedula)}</div>
         <div><strong>Teléfono:</strong> ${escapeHtml(a.telefono) || '-'}</div>
         <div><strong>Correo:</strong> ${escapeHtml(a.email) || '-'}</div>
         <div><strong>Instrumento Postulado:</strong> <span class="badge badge-info">${escapeHtml(a.instrumento_postulado) || 'Voz'}</span></div>
         <div><strong>Estado:</strong> <span class="badge badge-info">${escapeHtml(a.estado)}</span></div>
-        <div style="grid-column:span 2;"><strong>Experiencia Previa:</strong> ${escapeHtml(a.experiencia_previa) || 'No registrada'}</div>
+        <div class="expediente-meta-full"><strong>Experiencia Previa:</strong> ${escapeHtml(a.experiencia_previa) || 'No registrada'}</div>
     </div>
     ${a.estado !== 'pendiente' ? `<div style="background:#fff8e1;padding:12px;border-radius:8px;margin-bottom:15px;font-weight:600;">Expediente con decisión final (${escapeHtml(a.estado)}): evaluación cerrada.</div>` : ''}
 
@@ -191,7 +191,7 @@ async function cargarExpedienteAspirante(id){
     <div style="background:var(--card-bg);border:1px solid var(--border);padding:20px;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,0.05);">
         <h4 style="color:#009B77;margin-bottom:15px;"><i class="fa-solid fa-star-half-stroke"></i> Evaluación interna del jurado (no es nota académica)</h4>
         <form id="formMatrizEvaluacion">
-            <div style="display:grid;grid-template-columns:repeat(5, 1fr);gap:10px;text-align:center;margin-bottom:15px;">
+            <div class="eval-matrix-grid">
                 <div>
                     <label style="font-size:0.85rem;font-weight:600;">Técnica (0-10)</label>
                     <input type="number" step="0.5" min="0" max="10" id="scoreTec" class="login-input" placeholder="0-10" onchange="calcTotalScore()" required>

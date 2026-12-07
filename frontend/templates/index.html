@@ -1,129 +1,281 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="color-scheme" content="light dark">
-    <title>Núcleo Los Teques - Gestor de Actividades</title>
-    <link rel="stylesheet" href="/static/style.css?v=17.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="color-scheme" id="metaColorScheme" content="only light">
+    <meta name="theme-color" id="metaThemeColor" content="#ffffff">
+    <meta name="darkreader-lock">
+    <title>Núcleo Los Teques — Sistema de Gestión Integral</title>
+    <link rel="stylesheet" href="/static/style.css?v=25.0">
     <link rel="stylesheet" href="/static/vendor/fontawesome/css/all.min.css">
 </head>
-<body class="index-page">
+<body class="landing-page">
 
-    <header class="main-header">
-        <div class="logo-placeholder">
-            <img id="img-logo" src="/static/img-logo.png" alt="Logo Núcleo Los Teques">
+    <!-- Barra superior limpia y unificada -->
+    <header class="landing-nav">
+        <div class="landing-container landing-nav-inner">
+            <a href="/" class="brand-lockup">
+                <img src="/static/img-logo.png" alt="Logo El Sistema — Núcleo Los Teques" class="brand-logo">
+                <div class="brand-text">
+                    <strong>Núcleo Los Teques</strong>
+                    <span>El Sistema · Altos Mirandinos</span>
+                </div>
+            </a>
+
+            <nav class="landing-links" aria-label="Navegación principal">
+                <a href="#funciones">Qué resuelve</a>
+                <a href="#como-empezar">Cómo empezar</a>
+                <a href="#agrupaciones">Agrupaciones</a>
+            </nav>
+
+            <div class="landing-actions">
+                <button type="button" class="theme-toggle landing-theme-btn" onclick="toggleTheme()" title="Cambiar tema">
+                    <i class="fa-solid fa-moon" id="themeIconIndex"></i>
+                </button>
+                <a href="/login" class="btn-cta-primary">
+                    <i class="fa-solid fa-right-to-bracket"></i> Acceder
+                </a>
+            </div>
         </div>
-        <h1><i class="fa-solid fa-music"></i> Núcleo Los Teques</h1>
     </header>
 
-    <nav class="main-nav" style="display:flex;justify-content:space-between;align-items:center;">
-        <a href="/login" class="btn-login"><i class="fa-solid fa-right-to-bracket"></i> Iniciar sesión</a>
-        <button class="theme-toggle" onclick="toggleTheme()" title="Cambiar tema" style="color:#fff;">
-            <i class="fa-solid fa-moon" id="themeIconIndex"></i>
-        </button>
-    </nav>
+    <main>
+        <!-- HERO DIVIDIDO (Texto + Acción izquierda | Fotografía real derecha) -->
+        <section class="hero-section">
+            <div class="landing-container hero-grid">
+                <div class="hero-copy reveal">
+                    <div class="hero-eyebrow">
+                        <span class="eyebrow-dot"></span>
+                        Plataforma Interna · Orquestas y Coros
+                    </div>
+                    <h1 class="hero-title">
+                        Todo tu núcleo musical organizado en <span class="text-highlight">un solo lugar</span>.
+                    </h1>
+                    <p class="hero-subtitle">
+                        Control de asistencia con alertas tempranas, biblioteca de partituras en PDF, cronograma de ensayos y gestión de usuarios por cédula para alumnos, docentes, secretaría y dirección.
+                    </p>
+                    <div class="hero-cta-row">
+                        <a href="/login" class="btn-cta-primary btn-cta-lg">
+                            <i class="fa-solid fa-right-to-bracket"></i> Iniciar sesión
+                        </a>
+                        <a href="/login#activar" class="btn-cta-outline btn-cta-lg">
+                            <i class="fa-solid fa-key"></i> Activar cuenta con cédula
+                        </a>
+                    </div>
+                    <div class="hero-trust-strip">
+                        <div class="trust-item">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span>Acceso por roles y permisos</span>
+                        </div>
+                        <div class="trust-item">
+                            <i class="fa-solid fa-file-pdf"></i>
+                            <span>Partituras con vista previa</span>
+                        </div>
+                        <div class="trust-item">
+                            <i class="fa-solid fa-bell"></i>
+                            <span>Alertas automáticas &gt;25%</span>
+                        </div>
+                    </div>
+                </div>
 
-    <main class="content-area">
-        <h2 class="main-title">Sistema de Gestión Integral</h2>
-        
-        <section class="cards-grid">
-            <article class="card">
-                <div style="font-size:2.5rem;margin-bottom:20px;"><i class="fa-solid fa-music" style="color:#009B77;"></i></div>
-                <h3>Música y Orden</h3>
-                <p>Herramienta tecnológica diseñada para conectar directores e integrantes. Permite subir, organizar y gestionar partituras, métodos y audios, garantizando acceso fácil y rápido para los jóvenes músicos.</p>
-            </article>
-
-            <article class="card">
-                <div style="font-size:2.5rem;margin-bottom:20px;"><i class="fa-solid fa-hand-holding-heart" style="color:#D81B60;"></i></div>
-                <h3>El Sistema</h3>
-                <p>Inspirados en la obra del Maestro José Antonio Abreu, esta plataforma apoya la misión de llegar al corazón de miles de niños y jóvenes, facilitando la organización para que el enfoque siga siendo la formación integral.</p>
-            </article>
-
-            <article class="card">
-                <div style="font-size:2.5rem;margin-bottom:20px;"><i class="fa-solid fa-people-group" style="color:#009B77;"></i></div>
-                <h3>Funcionalidad Orquestas y Coros</h3>
-                <p>Ofrece al director un listado detallado de los integrantes, herramientas para gestión del talento, asistencia y repertorio, siendo una plataforma funcional tanto para el programa coral como orquestal.</p>
-            </article>
-
-            <article class="card">
-                <div style="font-size:2.5rem;margin-bottom:20px;"><i class="fa-solid fa-chart-line" style="color:#f2c94c;"></i></div>
-                <h3>Gestión Administrativa Simplificada</h3>
-                <p>Interfaz intuitiva que garantiza navegación rápida, ayudando a planificar ensayos con mayor eficiencia. Una solución integral para dedicar más tiempo a hacer música.</p>
-            </article>
+                <div class="hero-media reveal">
+                    <div class="hero-photo-frame">
+                        <img src="/static/img/hero-nucleo.jpg" alt="Músicos de El Sistema en presentación de los Altos Mirandinos" class="hero-photo">
+                        <div class="hero-floating-badge">
+                            <div class="floating-badge-icon"><i class="fa-solid fa-music"></i></div>
+                            <div>
+                                <strong>Orquestas, Coros y Cátedras</strong>
+                                <span>Gestión diaria del Núcleo Los Teques</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
 
-        <!-- INSCRIPCION PUBLICA OCULTA (pendiente de consulta):
-        <section class="card" style="margin-top:24px;">
-            <h3><i class="fa-solid fa-clipboard-list"></i> Inscripción pública a audiciones</h3>
-            <p style="color:var(--text-muted);">Selecciona una convocatoria activa y completa tus datos. Te contactaremos.</p>
-            <div id="pubMsg" style="display:none;margin:10px 0;"></div>
-            <form id="formInscripcionPublica" style="display:grid;gap:10px;max-width:640px;">
-                <label>Convocatoria activa (*):<select id="pubConv" class="login-input" required><option value="">Cargando…</option></select></label>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                    <label>Nombre (*):<input name="nombre" class="login-input" required></label>
-                    <label>Apellido (*):<input name="apellido" class="login-input" required></label>
+        <!-- BENTO ASIMÉTRICO: Qué resuelve según tu rol -->
+        <section class="bento-section" id="funciones">
+            <div class="landing-container">
+                <div class="section-heading reveal">
+                    <span class="section-kicker">Diseñado para cada perfil</span>
+                    <h2>Menos papel y mensajes perdidos. Más tiempo haciendo música.</h2>
+                    <p>Al iniciar sesión, el sistema adapta el menú automáticamente a tu rol dentro del conservatorio.</p>
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                    <label>Cédula (*):<input name="cedula" class="login-input" required placeholder="V-12345678"></label>
-                    <label>Email:<input name="email" type="email" class="login-input"></label>
+
+                <div class="bento-row bento-row-a">
+                    <article class="bento-card bento-card-media reveal">
+                        <div class="bento-img-wrap">
+                            <img src="/static/img/partituras-editorial.jpg" alt="Partitura clásica sobre atril junto a un violín">
+                            <span class="bento-tag">Alumnos y Docentes</span>
+                        </div>
+                        <div class="bento-body">
+                            <h3>Partituras listas para ensayar, sin pedirlas por chats</h3>
+                            <p>Filtra por agrupación, instrumento, cátedra, obra o compositor. Previsualiza el PDF directamente en pantalla o descárgalo en un clic antes del ensayo.</p>
+                        </div>
+                    </article>
+
+                    <article class="bento-card bento-card-panel reveal">
+                        <div class="bento-panel-top">
+                            <span class="bento-role-pill"><i class="fa-solid fa-calendar-check"></i> Profesores y Secretaría</span>
+                            <h3>Asistencia en segundos y alertas tempranas</h3>
+                            <p>Pasa lista masiva por agrupación y fecha, exporta el reporte en CSV y detecta a tiempo a cualquier alumno que supere el 25% de inasistencias.</p>
+                        </div>
+                        <div class="mini-ui-preview" aria-hidden="true">
+                            <div class="mini-ui-row">
+                                <span>Coro Juvenil</span>
+                                <strong class="mini-ok">92% asistencia</strong>
+                            </div>
+                            <div class="mini-bar"><span style="width:92%;background:var(--primary);"></span></div>
+                            <div class="mini-ui-row" style="margin-top:10px;">
+                                <span>Orquesta Infantil</span>
+                                <strong class="mini-ok">86% asistencia</strong>
+                            </div>
+                            <div class="mini-bar"><span style="width:86%;background:var(--primary);"></span></div>
+                            <div class="mini-alert-chip">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Alerta automática al superar 25% de faltas
+                            </div>
+                        </div>
+                    </article>
                 </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-                    <label>Teléfono:<input name="telefono" class="login-input"></label>
-                    <label>Instrumento postulado:<input name="instrumento_postulado" class="login-input"></label>
+
+                <div class="bento-row bento-row-b">
+                    <article class="bento-card bento-card-panel reveal">
+                        <div class="bento-panel-top">
+                            <span class="bento-role-pill bento-pill-accent"><i class="fa-solid fa-users-gear"></i> Secretaría y Dirección</span>
+                            <h3>Pre-registro por cédula y control de agrupaciones</h3>
+                            <p>Registra músicos, profesores y personal administrativo en segundos, asígnalos a su agrupación y permite que cada integrante active su propia clave privada.</p>
+                        </div>
+                        <div class="mini-ui-preview" aria-hidden="true">
+                            <div class="mini-matrix-grid">
+                                <div><span>Alumnos</span><strong>Activo</strong></div>
+                                <div><span>Profesores</span><strong>Activo</strong></div>
+                                <div><span>Secretaría</span><strong>Activo</strong></div>
+                                <div><span>Dirección</span><strong>Admin</strong></div>
+                            </div>
+                            <div class="mini-matrix-total">
+                                <span>Activación individual</span>
+                                <strong>Cédula + Clave</strong>
+                            </div>
+                        </div>
+                    </article>
+
+                    <article class="bento-card bento-card-media reveal">
+                        <div class="bento-img-wrap">
+                            <img src="/static/img/ensayo-editorial.jpg" alt="Salón de ensayo preparado con atriles, violonchelo y violín">
+                            <span class="bento-tag">Cronograma Activo</span>
+                        </div>
+                        <div class="bento-body">
+                            <h3>Ensayos, conciertos y avisos de 48 horas siempre visibles</h3>
+                            <p>Consulta el calendario por agrupación y tipo de actividad. Cuando cambia una hora o un aula, la cartelera destacada avisa al instante a todos los integrantes.</p>
+                        </div>
+                    </article>
                 </div>
-                <button class="btn-submit" style="max-width:280px;">Enviar inscripción</button>
-            </form>
+            </div>
         </section>
-        -->
+
+        <!-- CÓMO EMPEZAR EN 3 PASOS -->
+        <section class="steps-section" id="como-empezar">
+            <div class="landing-container">
+                <div class="section-heading reveal">
+                    <span class="section-kicker">Acceso seguro sin claves compartidas</span>
+                    <h2>Empieza a usar el sistema en 3 pasos</h2>
+                    <p>No necesitas pedir una contraseña genérica: solo tu cédula y el correo registrado en secretaría.</p>
+                </div>
+
+                <div class="steps-timeline">
+                    <div class="step-card reveal">
+                        <div class="step-num">01</div>
+                        <h3>Pre-registro por cédula</h3>
+                        <p>Administración o Secretaría te registra con tu cédula, correo electrónico y agrupación asignada.</p>
+                    </div>
+                    <div class="step-card reveal">
+                        <div class="step-num">02</div>
+                        <h3>Activas tu clave privada</h3>
+                        <p>Entras a <em>Activar Cuenta por Cédula</em>, confirmas tu correo y creas tu propia contraseña segura.</p>
+                    </div>
+                    <div class="step-card reveal">
+                        <div class="step-num">03</div>
+                        <h3>Accedes a tu panel</h3>
+                        <p>Ves al instante tus partituras, calendario de ensayos, asistencia o herramientas de gestión según tu rol.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FRANJA DE AGRUPACIONES + CTA FINAL -->
+        <section class="cta-banner-section" id="agrupaciones">
+            <div class="landing-container">
+                <div class="cta-banner reveal">
+                    <div class="cta-banner-copy">
+                        <span class="section-kicker" style="color:#a7f3d0;">Núcleo Los Teques · Programa Coral y Orquestal</span>
+                        <h2>¿Ya estás pre-registrado en el núcleo?</h2>
+                        <p>Ingresa con tu cédula para consultar tus agrupaciones (Coro Juvenil, Orquesta Sinfónica Infantil, Banda Show Municipal) y mantener tus actividades al día.</p>
+                    </div>
+                    <div class="cta-banner-actions">
+                        <a href="/login" class="btn-cta-primary btn-cta-lg">
+                            <i class="fa-solid fa-right-to-bracket"></i> Ir al acceso
+                        </a>
+                        <a href="/login#activar" class="btn-cta-ghost-light btn-cta-lg">
+                            Activar por primera vez
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
+    <footer class="landing-footer">
+        <div class="landing-container landing-footer-inner">
+            <div>
+                <strong>Núcleo Los Teques — Sistema de Gestión Integral</strong>
+                <p>Sistema Nacional de Orquestas y Coros Juveniles e Infantiles de Venezuela · Calle Páez Sur, Los Teques, Edo. Miranda.</p>
+            </div>
+            <div class="footer-links">
+                <a href="/login">Iniciar sesión</a>
+                <a href="/login#activar">Activar cuenta</a>
+            </div>
+        </div>
+    </footer>
+
 <script>
-function escConv(s){
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function(m){
-        return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];
-    });
-}
-async function cargarConvsPublicas(){
-    try{
-        const r = await fetch('/api/v1/audiciones/convocatorias-publicas');
-        const sel = document.getElementById('pubConv');
-        if(!r.ok){ sel.innerHTML = '<option value="">No hay convocatorias disponibles</option>'; return; }
-        const data = await r.json();
-        sel.innerHTML = data.length ? '<option value="">Selecciona</option>'+data.map(c=>`<option value="${Number(c.id)}">${escConv(c.titulo)} (${escConv(c.fecha_inicio)} al ${escConv(c.fecha_fin)})</option>`).join('')
-            : '<option value="">No hay convocatorias abiertas</option>';
-    }catch(e){
-        document.getElementById('pubConv').innerHTML = '<option value="">Error de conexión</option>';
-    }
-}
-document.getElementById('formInscripcionPublica')?.addEventListener('submit', async (e)=>{
-    e.preventDefault();
-    const msg = document.getElementById('pubMsg');
-    const fd = new FormData(e.target);
-    try{
-        const r = await fetch('/api/v1/audiciones/inscribir-publico', { method:'POST', body: fd });
-        const dj = await r.json().catch(()=>({}));
-        msg.style.display = 'block';
-        if(r.ok){ msg.style.color = '#2e7d32'; msg.textContent = dj.mensaje || 'Inscripción recibida.'; e.target.reset(); }
-        else { msg.style.color = '#c62828'; msg.textContent = dj.error || 'No se pudo inscribir.'; }
-    }catch(err){ msg.style.display='block'; msg.style.color='#c62828'; msg.textContent='Error de conexión.'; }
-});
-// cargarConvsPublicas();  // oculto junto con la seccion de inscripcion publica
-function initTheme(){
-    const theme = localStorage.getItem('theme') || 'light';
-    document.documentElement.setAttribute('data-theme', theme);
+function applyTheme(theme){
+    const valid = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', valid);
+    const meta = document.getElementById('metaColorScheme');
+    if(meta) meta.setAttribute('content', valid === 'dark' ? 'only dark' : 'only light');
+    const tc = document.getElementById('metaThemeColor');
+    if(tc) tc.setAttribute('content', valid === 'dark' ? '#090e15' : '#ffffff');
     const icon = document.getElementById('themeIconIndex');
-    if(icon) icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+    if(icon) icon.className = valid === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+}
+function initTheme(){
+    applyTheme(localStorage.getItem('theme') || 'light');
 }
 function toggleTheme(){
     const current = document.documentElement.getAttribute('data-theme');
     const next = current === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', next);
     localStorage.setItem('theme', next);
-    const icon = document.getElementById('themeIconIndex');
-    if(icon) icon.className = next === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+    applyTheme(next);
 }
 initTheme();
+
+(function initReveal(){
+    const els = document.querySelectorAll('.reveal');
+    if(!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        els.forEach(el => el.classList.add('is-visible'));
+        return;
+    }
+    const obs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if(entry.isIntersecting){
+                entry.target.classList.add('is-visible');
+                obs.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.12 });
+    els.forEach(el => obs.observe(el));
+})();
 </script>
 </body>
 </html>

@@ -16,27 +16,27 @@ async function renderUsuarios(){
             <span style="color:var(--text-muted);font-size:0.9rem;">Total Registrados: <strong id="conteoUsuarios">… usuarios</strong></span>
         </div>
         <div style="display:flex;gap:10px;">
-            <button onclick="mostrarModalCrearUsuario()" style="padding:10px 18px;background:linear-gradient(135deg,#009B77,#00b894);color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;box-shadow:0 4px 12px rgba(0,155,119,0.25);">
+            <button onclick="mostrarModalCrearUsuario()" class="btn-ui btn-ui-primary">
                 <i class="fa-solid fa-id-card"></i> Pre-Registrar por Cédula
             </button>
         </div>
     </div>
 
-    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:20px;background:var(--card-bg, #f8fafc);padding:14px;border-radius:10px;border:1px solid var(--border-color, #e2e8f0);">
-        <div style="flex:1;min-width:200px;">
+    <div class="usuarios-filter-bar">
+        <div class="usuarios-filter-search">
             <input type="text" id="busquedaUsuarioInput" class="login-input" placeholder="🔍 Buscar por Cédula, Nombre o Email..." oninput="debouncedLoadUsuarios()" style="margin:0;">
         </div>
-        <div style="width:180px;">
+        <div class="usuarios-filter-select">
             <select id="filtroRolUsuario" class="login-input" onchange="loadUsuariosPage(1)" style="margin:0;">
                 <option value="">-- Todos los Roles --</option>
                 <option value="alumno">Alumnos</option>
                 <option value="profesor">Profesores</option>
                 <option value="secretaria">Secretaría</option>
-                <option value="jurado">Jurados</option>
+                <!-- <option value="jurado">Jurados</option> -->
                 <option value="admin">Administradores</option>
             </select>
         </div>
-        <div style="width:200px;">
+        <div class="usuarios-filter-select">
             <select id="filtroEstadoActivacion" class="login-input" onchange="loadUsuariosPage(1)" style="margin:0;">
                 <option value="">-- Estado Contraseña --</option>
                 <option value="pendiente">⏳ Pendiente Activación</option>
@@ -45,7 +45,7 @@ async function renderUsuarios(){
         </div>
     </div>
 
-    <div style="overflow-x:auto;">
+    <div class="table-scroll">
     <table class="members-table">
         <thead>
             <tr>
@@ -142,7 +142,7 @@ async function mostrarModalCrearUsuario(){
     showModal(`
         <h3 style="margin-bottom:15px;color:var(--text-color, #2c3e50);"><i class="fa-solid fa-user-plus" style="color:#009B77;"></i> Pre-Registro / Nuevo Usuario por Cédula</h3>
         <p style="font-size:0.88rem;color:#64748b;margin-bottom:15px;">
-            Al pre-registrar un usuario (alumno, profesor, secretaria, jurado o admin) con su Cédula, no es necesario asignarle clave inicial. El usuario podrá ingresar su Cédula para registrar su contraseña privada con confirmación doble.
+            Al pre-registrar un usuario (alumno, profesor, secretaría o admin) con su Cédula, no es necesario asignarle clave inicial. El usuario podrá ingresar su Cédula para registrar su contraseña privada con confirmación doble.
         </p>
         <form id="formCrearUsuarioModal" class="grid-2">
             <div>
@@ -155,7 +155,7 @@ async function mostrarModalCrearUsuario(){
                     <option value="alumno">Alumno / Músico</option>
                     <option value="profesor">Profesor</option>
                     <option value="secretaria">Secretaría</option>
-                    <option value="jurado">Jurado Audición</option>
+                    <!-- <option value="jurado">Jurado Audición</option> -->
                     <option value="admin">Administrador General</option>
                 </select>
             </div>

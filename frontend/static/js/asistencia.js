@@ -7,25 +7,25 @@ async function renderAsistencia(){
         return;
     }
     const html = `
-<div style="display:flex;gap:15px;flex-wrap:wrap;margin-bottom:25px;align-items:flex-end;">
-    <div>
+<div class="module-toolbar">
+    <div class="filter-field filter-field-lg">
         <label style="display:block;margin-bottom:5px;font-weight:600;">Agrupación:</label>
-        <select id="selAgrupAsist" class="login-input" style="width:250px;"></select>
+        <select id="selAgrupAsist" class="login-input"></select>
     </div>
-    <div>
+    <div class="filter-field">
         <label style="display:block;margin-bottom:5px;font-weight:600;">Fecha:</label>
-        <input type="date" id="fechaAsist" class="login-input" style="width:200px;">
+        <input type="date" id="fechaAsist" class="login-input">
     </div>
-    <button onclick="cargarListaAsistencia()" style="padding:12px 20px;background:#009B77;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;">
-        <i class="fa-solid fa-search"></i> Cargar Lista
+    <button onclick="cargarListaAsistencia()" class="btn-ui btn-ui-primary">
+        <i class="fa-solid fa-magnifying-glass"></i> Cargar Lista
     </button>
-    <button onclick="guardarAsistencia()" style="padding:12px 20px;background:#D81B60;color:#fff;border:none;border-radius:8px;cursor:pointer;font-weight:bold;">
+    <button onclick="guardarAsistencia()" class="btn-ui btn-ui-accent">
         <i class="fa-solid fa-floppy-disk"></i> Guardar Asistencia
     </button>
-    <button onclick="verReporteAsist()" style="padding:12px 20px;background:var(--card-bg-subtle);color:var(--text);border:1px solid var(--border);border:none;border-radius:8px;cursor:pointer;font-weight:bold;">
+    <button onclick="verReporteAsist()" class="btn-ui btn-ui-soft">
         <i class="fa-solid fa-chart-bar"></i> Reporte Agrupación
     </button>
-    <button onclick="exportarCSVAsist()" style="padding:12px 20px;background:#f2c94c;color:#333;border:none;border-radius:8px;cursor:pointer;font-weight:bold;">
+    <button onclick="exportarCSVAsist()" class="btn-ui btn-ui-outline">
         <i class="fa-solid fa-file-csv"></i> Exportar CSV
     </button>
 </div>
@@ -93,6 +93,7 @@ async function renderAsistenciaAlumno(){
         </div>` : ''}
     </div>
     <h3>Historial de Fechas</h3>
+    <div class="table-scroll">
     <table class="members-table">
         <thead><tr><th>Fecha</th><th>Estado</th><th>Observaciones</th></tr></thead>
         <tbody>
@@ -104,7 +105,8 @@ async function renderAsistenciaAlumno(){
                         <td>${escapeHtml(r.observaciones) || '-'}</td>
                     </tr>`).join('')}
         </tbody>
-    </table>`;
+    </table>
+    </div>`;
     document.getElementById('contentBody').innerHTML = html;
 }
 
@@ -116,7 +118,7 @@ async function cargarListaAsistencia(){
     if(!res || !res.ok) return;
     const alumnos = await res.json();
     window._asistenciaAlumnos = alumnos;
-    const html = `<table class="members-table">
+    const html = `<div class="table-scroll"><table class="members-table">
         <thead><tr><th>#</th><th>Alumno</th><th>Cédula</th><th>Presente</th><th>Ausente</th><th>Justificado</th><th>Retraso</th><th>Motivo / Observación</th></tr></thead>
         <tbody>${alumnos.length === 0 ? '<tr><td colspan="8">No se encontraron alumnos asignados a esta agrupación.</td></tr>' :
             alumnos.map((a,i)=>`
@@ -130,7 +132,7 @@ async function cargarListaAsistencia(){
                 <td><input type="radio" name="asist_${a.alumno_id}" value="retraso" ${a.estado==='retraso'?'checked':''}></td>
                 <td><input type="text" id="obs_${a.alumno_id}" class="login-input" style="min-width:140px;margin:0;" maxlength="500" placeholder="Motivo…" value="${escapeAttr(a.observaciones || '')}"></td>
             </tr>`).join('')}
-        </tbody></table>`;
+        </tbody></table></div>`;
     document.getElementById('tablaAsistencia').innerHTML = html;
 }
 
@@ -169,7 +171,8 @@ async function verReporteAsist(){
     if(!res || !res.ok) return;
     const data = await res.json();
     const html = `<h3>Reporte de Inasistencias de la Agrupación</h3>
-    <table class="members-table" style="margin-top:15px;">
+    <div class="table-scroll" style="margin-top:15px;">
+    <table class="members-table">
         <thead><tr><th>#</th><th>Nombre Alumno</th><th>Clases Totales</th><th>% Asistencia</th><th>% Inasistencias</th><th>Estado de Riesgo</th></tr></thead>
         <tbody>${data.map((r,i)=>`
             <tr style="${r.en_riesgo ? 'background:#ffebee;font-weight:bold;' : ''}">
@@ -180,7 +183,7 @@ async function verReporteAsist(){
                 <td>${r.porcentaje_inasistencias}%</td>
                 <td>${r.en_riesgo ? '<span class="badge badge-danger">⚠️ EN RIESGO DE EXCLUSIÓN</span>' : '<span class="badge badge-success">Normal</span>'}</td>
             </tr>`).join('')}
-        </tbody></table>`;
+        </tbody></table></div>`;
     document.getElementById('reporteAsistencia').innerHTML = html;
 }
 
