@@ -126,7 +126,7 @@ def register_extensions(app):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; "
             "script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data:; media-src 'self' blob:; frame-src 'self'; "
+            "img-src 'self' data:; media-src 'self' blob:; frame-src 'self' blob:; object-src 'self' blob:; "
             "connect-src 'self'; font-src 'self' data:"
         )
         if os.getenv("FLASK_ENV") == "production":
