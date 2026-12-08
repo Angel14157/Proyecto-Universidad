@@ -147,3 +147,48 @@ class TestPasswordRecoveryMailer:
         assert "654321" in plain and "654321" in html_body
         assert "<script>" not in html_body
         assert "&lt;script&gt;" in html_body
+
+    def test_apps_script_webhook_provider(self, monkeypatch):
+        import json
+        import urllib.request
+        from backend.utils.mailer import get_active_mail_provider, send_email
+
+        captured = {}
+
+        class _FakeResp:
+            status = 200
+
+            def __init__(self, payload_bytes):
+                self._payload = payload_bytes
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return self._payload
+
+        def _fake_urlopen(req, timeout=None):
+            captured["url"] = req.full_url
+            captured["body"] = json.loads(req.data.decode("utf-8"))
+            return _FakeResp(b'{"ok": true}')
+
+        monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+        cfg = {
+            "APPS_SCRIPT_WEBHOOK_URL": "https://script.google.com/macros/s/AKfycb_test/exec",
+            "APPS_SCRIPT_SECRET": "sec-demo-123",
+            "MAIL_FROM_NAME": "Núcleo Los Teques",
+        }
+        assert get_active_mail_provider(cfg) == "apps_script"
+        ok, prov = send_email(cfg, "angelx07mb@gmail.com", "Asunto", "Codigo 123456", "<b>123456</b>")
+        assert ok is True and prov == "apps_script"
+        assert captured["url"] == cfg["APPS_SCRIPT_WEBHOOK_URL"]
+        assert captured["body"]["secret"] == "sec-demo-123"
+        assert captured["body"]["to"] == "angelx07mb@gmail.com"
+
+        # If Apps Script returns ok: false (e.g. bad secret), send_email returns False
+        monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: _FakeResp(b'{"ok": false, "error": "unauthorized"}'))
+        ok2, prov2 = send_email(cfg, "angelx07mb@gmail.com", "Asunto", "Codigo 123456")
+        assert ok2 is False and prov2 == "apps_script"

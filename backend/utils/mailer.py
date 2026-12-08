@@ -6,10 +6,11 @@ autorizadas está permitido) y mantiene SMTP como respaldo para entornos
 locales o Docker:
 
 Orden de prioridad:
-  1. BREVO_API_KEY     -> https://api.brevo.com/v3/smtp/email (300/día gratis, sin dominio propio)
-  2. RESEND_API_KEY    -> https://api.resend.com/emails (100/día gratis)
-  3. SENDGRID_API_KEY  -> https://api.sendgrid.com/v3/mail/send (100/día gratis)
-  4. SMTP_HOST         -> smtplib.SMTP (Gmail App Password / servidor propio)
+  1. APPS_SCRIPT_WEBHOOK_URL -> Google Apps Script Web App (100/día gratis desde tu Gmail, sin bloqueos)
+  2. BREVO_API_KEY           -> https://api.brevo.com/v3/smtp/email (300/día gratis)
+  3. RESEND_API_KEY          -> https://api.resend.com/emails (100/día gratis)
+  4. SENDGRID_API_KEY        -> https://api.sendgrid.com/v3/mail/send (100/día gratis)
+  5. SMTP_HOST               -> smtplib.SMTP (Gmail App Password / servidor propio)
 
 Solo usa biblioteca estándar de Python (urllib + smtplib): cero dependencias extra.
 """
@@ -46,6 +47,8 @@ def resolve_sender(config):
 
 def get_active_mail_provider(config):
     """Identifica qué proveedor de correo está configurado, o None si ninguno."""
+    if _cfg_str(config, "APPS_SCRIPT_WEBHOOK_URL"):
+        return "apps_script"
     if _cfg_str(config, "BREVO_API_KEY"):
         return "brevo"
     if _cfg_str(config, "RESEND_API_KEY"):
@@ -121,7 +124,42 @@ def _post_json(url, payload, headers, timeout=DEFAULT_HTTP_TIMEOUT):
     req = urllib.request.Request(url, data=body, headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         status = getattr(resp, "status", 200)
-        return 200 <= status < 300, status
+        raw = b""
+        try:
+            raw = resp.read() or b""
+        except Exception:
+            pass
+        return 200 <= status < 300, status, raw
+
+
+def _send_via_apps_script(config, to_email, subject, plain_text, html_body):
+    _, from_name = resolve_sender(config)
+    url = _cfg_str(config, "APPS_SCRIPT_WEBHOOK_URL")
+    secret = _cfg_str(config, "APPS_SCRIPT_SECRET")
+    payload = {
+        "secret": secret,
+        "to": to_email,
+        "subject": subject,
+        "text": plain_text,
+        "html": html_body or "",
+        "from_name": from_name,
+    }
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "User-Agent": "NucleoLosTeques/1.0",
+    }
+    ok, _, raw = _post_json(url, payload, headers, timeout=20)
+    if not ok:
+        return False
+    if raw:
+        try:
+            data = json.loads(raw.decode("utf-8", errors="replace"))
+            if isinstance(data, dict) and data.get("ok") is False:
+                return False
+        except Exception:
+            pass
+    return True
 
 
 def _send_via_brevo(config, to_email, subject, plain_text, html_body):
@@ -140,7 +178,7 @@ def _send_via_brevo(config, to_email, subject, plain_text, html_body):
         "Accept": "application/json",
         "User-Agent": "NucleoLosTeques/1.0",
     }
-    ok, _ = _post_json(BREVO_API_URL, payload, headers)
+    ok, _, _ = _post_json(BREVO_API_URL, payload, headers)
     return ok
 
 
@@ -160,7 +198,7 @@ def _send_via_resend(config, to_email, subject, plain_text, html_body):
         "Accept": "application/json",
         "User-Agent": "NucleoLosTeques/1.0",
     }
-    ok, _ = _post_json(RESEND_API_URL, payload, headers)
+    ok, _, _ = _post_json(RESEND_API_URL, payload, headers)
     return ok
 
 
@@ -180,7 +218,7 @@ def _send_via_sendgrid(config, to_email, subject, plain_text, html_body):
         "Content-Type": "application/json",
         "User-Agent": "NucleoLosTeques/1.0",
     }
-    ok, _ = _post_json(SENDGRID_API_URL, payload, headers)
+    ok, _, _ = _post_json(SENDGRID_API_URL, payload, headers)
     return ok
 
 
@@ -220,6 +258,7 @@ def send_email(config, to_email, subject, plain_text, html_body=None, logger=Non
         return False, None
 
     dispatch = {
+        "apps_script": _send_via_apps_script,
         "brevo": _send_via_brevo,
         "resend": _send_via_resend,
         "sendgrid": _send_via_sendgrid,
