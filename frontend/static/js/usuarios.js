@@ -131,6 +131,10 @@ function filtrarUsuariosRows(){
                     <button onclick="mostrarModalAsignarAgrupacion(${u.id})" style="background:none;border:none;color:#009B77;cursor:pointer;font-weight:bold;margin-right:8px;" title="Asignar o quitar Agrupación">
                         <i class="fa-solid fa-link"></i> Agrupación
                     </button>
+                    ${(USER_ROLE === 'admin' || u.role !== 'admin') ? `
+                    <button onclick="resetearClaveAsistido(${u.id})" style="background:none;border:none;color:#d97706;cursor:pointer;font-weight:bold;margin-right:8px;" title="Generar clave temporal de 1 uso (reset asistido)">
+                        <i class="fa-solid fa-key"></i> Clave
+                    </button>` : ''}
                     ${u.activo ? `
                     <button onclick="toggleActivoUsuario(${u.id}, false)" style="background:none;border:none;color:#D81B60;cursor:pointer;">
                         <i class="fa-solid fa-user-slash"></i> Desactivar
@@ -438,4 +442,50 @@ async function desasignarAgrupacionUsuario(userId, agrupId){
 async function toggleActivoUsuario(id, activo){
     const res = await apiCall(`/usuarios/${id}`, 'PUT', { activo });
     if(res && res.ok){ renderUsuarios(); }
+}
+
+async function resetearClaveAsistido(userId){
+    const u = usuariosGlobalCache.find(x => x.id === userId);
+    const nombreCompleto = u ? `${u.nombre} ${u.apellido} (${u.cedula})` : `usuario #${userId}`;
+    if(!confirm(`¿Generar una contraseña temporal de un solo uso para ${nombreCompleto}?\n\nLa clave actual dejará de funcionar y el usuario deberá cambiarla al iniciar sesión.`)) return;
+
+    const res = await apiCall(`/usuarios/${userId}/reset-password`, 'POST', {});
+    if(!res || !res.ok){
+        let msg = 'No se pudo restablecer la contraseña.';
+        if(res){ try { const ej = await res.json(); msg = ej.error || msg; } catch(_){} }
+        showToast(msg, 'error');
+        return;
+    }
+    const data = await res.json();
+    const temporal = data.temporal || '';
+
+    showModal(`
+        <h3 style="margin-bottom:12px;color:var(--text);"><i class="fa-solid fa-key" style="color:#d97706;"></i> Contraseña Temporal Generada</h3>
+        <p style="font-size:0.9rem;color:var(--text-muted);margin-bottom:14px;">
+            Usuario: <strong>${escapeHtml(nombreCompleto)}</strong><br>
+            Entrega esta clave temporal en persona. Al ingresar, el sistema le exigirá crear una contraseña nueva.
+        </p>
+        <div style="background:var(--card-bg-subtle);border:2px dashed #d97706;border-radius:10px;padding:16px;text-align:center;margin-bottom:16px;">
+            <div style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-muted);margin-bottom:6px;">Clave temporal (se muestra una sola vez)</div>
+            <div id="claveTempGenerada" style="font-size:1.5rem;font-weight:800;font-family:'Courier New',monospace;letter-spacing:2px;color:var(--text);user-select:all;">${escapeHtml(temporal)}</div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+            <button type="button" onclick="copiarClaveTemporal()" class="btn-ui btn-ui-soft">
+                <i class="fa-solid fa-copy"></i> Copiar clave
+            </button>
+            <button type="button" onclick="closeModal()" class="btn-ui btn-ui-primary">Listo</button>
+        </div>
+    `);
+    await loadUsuariosPage(1);
+}
+
+async function copiarClaveTemporal(){
+    const txt = document.getElementById('claveTempGenerada')?.textContent?.trim();
+    if(!txt) return;
+    try {
+        await navigator.clipboard.writeText(txt);
+        showToast('Clave temporal copiada al portapapeles.', 'success');
+    } catch(_){
+        showToast('Selecciona y copia la clave manualmente.', 'info');
+    }
 }
