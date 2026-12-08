@@ -15,6 +15,7 @@ from backend.utils.rate_limit import (
     rate_limit, rate_limit_check_only, rate_limit_record_failure, rate_limit_clear_current,
 )
 from backend.utils.validators import validate_password
+from backend.utils.mailer import build_reset_email, get_active_mail_provider, send_email
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/v1/auth")
 
@@ -44,46 +45,37 @@ def _find_user_by_login(value):
     return Usuario.query.filter(db.func.lower(Usuario.email) == value.lower()).first()
 
 
-def _send_reset_code(email, codigo):
-    """Envía el código por SMTP si está configurado; si no, lo loguea (solo dev)."""
-    subject = "Recuperación de contraseña — Núcleo Los Teques"
-    body = (
-        f"Tu código de recuperación es: {codigo}\n"
-        f"Vence en {current_app.config.get('PASSWORD_RESET_TTL_MIN', 15)} minutos. "
-        "Si no lo solicitaste, ignora este mensaje."
-    )
-    host = current_app.config.get("SMTP_HOST")
-    if not host:
-        # En producción NUNCA loguear el código: quedaría en docker logs y
+def _send_reset_code(email, codigo, nombre=None):
+    """Envía el código por API HTTP (Brevo/Resend/SendGrid) o SMTP; si no hay proveedor, loguea solo en dev."""
+    ttl = int(current_app.config.get("PASSWORD_RESET_TTL_MIN", 15))
+    subject, plain_text, html_body = build_reset_email(codigo, ttl_min=ttl, nombre=nombre)
+
+    provider = get_active_mail_provider(current_app.config)
+    if not provider:
+        # En producción NUNCA loguear el código: quedaría en logs y
         # cualquiera con acceso a logs podría resetear cuentas. Solo desarrollo.
         if os.getenv("FLASK_ENV") == "production":
             current_app.logger.error(
-                "SMTP no configurado en producción — recuperación por email inoperativa "
+                "Proveedor de correo no configurado en producción — recuperación por email inoperativa "
                 "(el usuario recibe 200 genérico pero nunca llega código). "
-                "Configura SMTP_* o usa reset asistido presencial."
+                "Configura BREVO_API_KEY + MAIL_FROM (gratis en PythonAnywhere) o SMTP_*."
             )
             return False
-        current_app.logger.warning("SMTP no configurado — código de reset (solo desarrollo): %s -> %s", email, codigo)
+        current_app.logger.warning(
+            "Correo no configurado — código de reset (solo desarrollo): %s -> %s", email, codigo
+        )
         print(f"[DEV] Código de recuperación para {email}: {codigo}")
         return False
-    try:
-        import smtplib
-        from email.message import EmailMessage
-        msg = EmailMessage()
-        msg["Subject"] = subject
-        msg["From"] = current_app.config.get("SMTP_FROM")
-        msg["To"] = email
-        msg.set_content(body)
-        with smtplib.SMTP(host, current_app.config.get("SMTP_PORT", 587), timeout=10) as s:
-            if current_app.config.get("SMTP_USE_TLS"):
-                s.starttls()
-            if current_app.config.get("SMTP_USER"):
-                s.login(current_app.config.get("SMTP_USER"), current_app.config.get("SMTP_PASSWORD", ""))
-            s.send_message(msg)
-        return True
-    except Exception as e:
-        current_app.logger.error("Fallo envío SMTP: %s", e)
-        return False
+
+    sent, _ = send_email(
+        current_app.config,
+        to_email=email,
+        subject=subject,
+        plain_text=plain_text,
+        html_body=html_body,
+        logger=current_app.logger,
+    )
+    return sent
 
 
 @auth_bp.route("/login", methods=["POST"])
@@ -287,14 +279,16 @@ def _registrar_intento_fallido(usuario, codigo):
 def forgot_password():
     # Siempre 200 genérico (anti-enumeración). Supuesto v1: usuarios mayores de edad,
     # el código va al email propio del usuario.
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "Formato de solicitud inválido"}), 400
     login_value = str(data.get("cedula") or data.get("email") or "").strip()
     usuario = _find_user_by_login(login_value)
     code_debug = None
     if usuario and usuario.activo and usuario.email:
         try:
             codigo = _issue_reset_code(usuario)
-            _send_reset_code(usuario.email, codigo)
+            _send_reset_code(usuario.email, codigo, nombre=usuario.nombre)
             if current_app.config.get("TESTING"):
                 code_debug = codigo
         except Exception as e:
@@ -308,7 +302,9 @@ def forgot_password():
 @auth_bp.route("/verify-code", methods=["POST"])
 @rate_limit("verify-code")
 def verify_code():
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "Formato de solicitud inválido"}), 400
     usuario = _find_user_by_login(data.get("cedula") or data.get("email") or "")
     codigo = str(data.get("codigo") or "").strip()
     if not usuario or not codigo:
@@ -323,11 +319,17 @@ def verify_code():
 @auth_bp.route("/reset", methods=["POST"])
 @rate_limit("reset")
 def reset_password():
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"error": "Formato de solicitud inválido"}), 400
     usuario = _find_user_by_login(data.get("cedula") or data.get("email") or "")
     codigo = str(data.get("codigo") or "").strip()
-    password = data.get("password") or ""
-    confirm = data.get("confirm_password") or data.get("password_confirm") or ""
+    raw_pwd = data.get("password")
+    raw_confirm = data.get("confirm_password") if data.get("confirm_password") is not None else data.get("password_confirm")
+    if (raw_pwd is not None and not isinstance(raw_pwd, str)) or (raw_confirm is not None and not isinstance(raw_confirm, str)):
+        return jsonify({"error": "La contraseña debe ser texto"}), 400
+    password = raw_pwd or ""
+    confirm = raw_confirm or ""
     if not usuario or not codigo or not password:
         return jsonify({"error": "Datos incompletos"}), 400
     if confirm and password != confirm:

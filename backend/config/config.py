@@ -52,8 +52,16 @@ class Config:
 
     UMBRAL_INASISTENCIA_PERCENT = int(os.environ.get("UMBRAL_INASISTENCIA_PERCENT", "25"))
 
-    # Recuperación por email (Gmail). Si no se configura, el código se loguea
-    # (solo desarrollo) y en testing se devuelve para asserts.
+    # Recuperación por email.
+    # Prioridad: Brevo API (gratis 300/día, compatible PythonAnywhere Free) ->
+    # Resend API -> SendGrid API -> SMTP (Gmail App Password / local).
+    # Si no se configura ninguno, el código se loguea solo en desarrollo.
+    BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "")
+    RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+    SENDGRID_API_KEY = os.environ.get("SENDGRID_API_KEY", "")
+    MAIL_FROM = os.environ.get("MAIL_FROM", os.environ.get("SMTP_FROM", os.environ.get("SMTP_USER", "no-reply@nucleoteques.local")))
+    MAIL_FROM_NAME = os.environ.get("MAIL_FROM_NAME", "Núcleo Los Teques")
+
     SMTP_HOST = os.environ.get("SMTP_HOST", "")
     SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
     SMTP_USER = os.environ.get("SMTP_USER", "")
