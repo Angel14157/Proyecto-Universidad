@@ -193,6 +193,9 @@ async function mostrarModalCrearUsuario(){
             <div class="grid-full">
                 <label style="font-weight:600;">Correo Electrónico (*):</label>
                 <input type="email" name="email" class="login-input" required placeholder="andrea@correo.com">
+                <small style="display:block;margin-top:4px;color:var(--text-muted);font-size:0.78rem;">
+                    <i class="fa-solid fa-shield-halved" style="color:#009B77;"></i> Obligatorio como método de seguridad: se usará para activar la cuenta y recuperar la contraseña por correo si se olvida.
+                </small>
             </div>
 
             <!-- Selección de Agrupaciones (Alumno / Profesor) -->
@@ -336,6 +339,9 @@ async function mostrarModalEditarUsuario(userId){
             <div class="grid-full">
                 <label style="font-weight:600;">Correo Electrónico (*):</label>
                 <input type="email" name="email" class="login-input" required value="${escapeAttr(u.email || '')}">
+                <small style="display:block;margin-top:4px;color:var(--text-muted);font-size:0.78rem;">
+                    <i class="fa-solid fa-shield-halved" style="color:#009B77;"></i> Método de seguridad: aquí se enviarán los códigos de recuperación de contraseña.
+                </small>
             </div>
             <div class="grid-full" style="display:flex;justify-content:flex-end;gap:10px;margin-top:15px;">
                 <button type="button" onclick="closeModal()" style="padding:10px 20px;border:none;background:var(--border-strong);color:var(--text);border-radius:6px;cursor:pointer;">Cancelar</button>

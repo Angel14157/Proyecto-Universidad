@@ -132,11 +132,14 @@
                         </div>
                         <form id="activateForm">
                             <div class="input-group">
-                                <label for="actEmail">Email de pre-registro</label>
+                                <label for="actEmail">Correo electrónico de seguridad (pre-registro)</label>
                                 <div class="input-icon-wrap">
                                     <i class="fa-solid fa-envelope input-leading-icon"></i>
                                     <input type="email" id="actEmail" class="login-input has-leading-icon" placeholder="tu@correo.com" required>
                                 </div>
+                                <small style="display:block;margin-top:4px;color:var(--text-muted);font-size:0.78rem;">
+                                    <i class="fa-solid fa-shield-halved"></i> Método de seguridad: este correo te permitirá recuperar tu contraseña si la olvidas.
+                                </small>
                             </div>
                             <div class="input-group">
                                 <label for="newPassword">Nueva Contraseña (mín. 8 caracteres, letra y número)</label>
@@ -191,22 +194,37 @@
                     </div>
                     <div id="forgotStep2" style="display:none;">
                         <p class="login-helper-text">
-                            Ingresa el código recibido junto con tu nueva contraseña.
+                            Ingresa el código de 6 dígitos enviado a tu correo junto con tu nueva contraseña. Revisa también la carpeta de Spam.
                         </p>
                         <div class="input-group">
                             <label for="forgotCode">Código de 6 dígitos</label>
-                            <input type="text" id="forgotCode" class="login-input" placeholder="123456" maxlength="6" inputmode="numeric" required>
+                            <input type="text" id="forgotCode" class="login-input" placeholder="123456" maxlength="6" inputmode="numeric" autocomplete="one-time-code" required>
                         </div>
                         <div class="input-group">
                             <label for="forgotPass1">Nueva contraseña (mín. 8, letra y número)</label>
-                            <input type="password" id="forgotPass1" class="login-input" placeholder="••••••••" required>
+                            <div class="input-icon-wrap">
+                                <i class="fa-solid fa-lock input-leading-icon"></i>
+                                <input type="password" id="forgotPass1" class="login-input has-leading-icon has-trailing-btn" placeholder="••••••••" required>
+                                <button type="button" class="input-eye-btn" onclick="togglePassVisibility('forgotPass1', 'eyeForgotPass1')" aria-label="Mostrar contraseña">
+                                    <i class="fa-solid fa-eye" id="eyeForgotPass1"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="input-group">
                             <label for="forgotPass2">Confirmar nueva contraseña</label>
-                            <input type="password" id="forgotPass2" class="login-input" placeholder="••••••••" required>
+                            <div class="input-icon-wrap">
+                                <i class="fa-solid fa-lock input-leading-icon"></i>
+                                <input type="password" id="forgotPass2" class="login-input has-leading-icon has-trailing-btn" placeholder="••••••••" required>
+                                <button type="button" class="input-eye-btn" onclick="togglePassVisibility('forgotPass2', 'eyeForgotPass2')" aria-label="Mostrar contraseña">
+                                    <i class="fa-solid fa-eye" id="eyeForgotPass2"></i>
+                                </button>
+                            </div>
                         </div>
                         <button type="button" class="btn-submit login-submit-btn" onclick="restablecerClave()" id="btnRestablecer">
                             <i class="fa-solid fa-check-double"></i> Cambiar contraseña
+                        </button>
+                        <button type="button" class="btn-ui btn-ui-outline" onclick="resetForgotSteps()" style="margin-top:10px;width:100%;">
+                            <i class="fa-solid fa-arrow-left"></i> Volver / solicitar otro código
                         </button>
                     </div>
                 </div>
@@ -466,6 +484,16 @@
             document.getElementById('passMatchIndicator').style.display = 'none';
         }
 
+        function resetForgotSteps(clearLogin){
+            document.getElementById('forgotStep1').style.display = 'block';
+            document.getElementById('forgotStep2').style.display = 'none';
+            document.getElementById('forgotAlert').style.display = 'none';
+            if(clearLogin) document.getElementById('forgotLogin').value = '';
+            document.getElementById('forgotCode').value = '';
+            document.getElementById('forgotPass1').value = '';
+            document.getElementById('forgotPass2').value = '';
+        }
+
         async function solicitarCodigo(){
             const login = document.getElementById('forgotLogin').value.trim();
             const alertEl = document.getElementById('forgotAlert');
@@ -486,6 +514,12 @@
                     body: JSON.stringify(isEmail ? { email: login } : { cedula: login })
                 });
                 const data = await res.json();
+                if(!res.ok){
+                    alertEl.style.display = 'block';
+                    alertEl.className = 'alert-box error';
+                    alertEl.textContent = data.error || 'No se pudo procesar la solicitud. Intenta nuevamente en unos minutos.';
+                    return;
+                }
                 alertEl.style.display = 'block';
                 alertEl.className = 'alert-box success';
                 alertEl.textContent = data.mensaje || 'Revisa tu correo.';
@@ -539,8 +573,11 @@
                 }
                 alertEl.style.display = 'block';
                 alertEl.className = 'alert-box success';
-                alertEl.textContent = data.mensaje + ' Ya puedes iniciar sesión.';
-                setTimeout(() => switchLoginTab('login'), 2000);
+                alertEl.textContent = data.mensaje || 'Contraseña actualizada. Ya puedes iniciar sesión.';
+                setTimeout(() => {
+                    resetForgotSteps(true);
+                    switchLoginTab('login');
+                }, 2000);
             } catch(e){
                 alertEl.style.display = 'block';
                 alertEl.className = 'alert-box error';
